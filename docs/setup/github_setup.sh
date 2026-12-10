@@ -20,8 +20,8 @@ DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
 
 say() { printf '%s\n' "$*"; }
-run() {                                   # print, then run unless --dry-run
-  say "+ $*"
+run() {                                   # print (to stderr, so a caller's >/dev/null keeps it), then run unless --dry-run
+  say "+ $*" >&2
   if [ "$DRY" = 0 ]; then "$@"; fi
 }
 out() {                                   # print, then run and capture stdout
@@ -107,7 +107,8 @@ issue() {                                 # title labels milestone body
   fi
   local ms=() url
   [ -n "$3" ] && ms=(--milestone "$3")
-  url=$(out gh issue create --repo "$KIT_REPO" --title "$1" --label "$2" "${ms[@]}" --body "$4")
+  # ${ms[@]+"${ms[@]}"}: an empty array is "unbound" to macOS's bash 3.2 under set -u
+  url=$(out gh issue create --repo "$KIT_REPO" --title "$1" --label "$2" ${ms[@]+"${ms[@]}"} --body "$4")
   run gh project item-add "$KIT_BOARD" --owner "$OWNER" --url "$url" >/dev/null
   say "ISSUE ${url##*/} | $1"
 }
