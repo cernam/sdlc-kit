@@ -155,47 +155,7 @@ carries its marker.
 
 ## Environments
 
-| Environment | URL | Database | Purpose |
-|-------------|-----|----------|---------|
-| **Production** | https://smart-crm.example | Supabase PROD (`prod...`) | What a user uses |
-| **Staging** | Netlify draft URL | Supabase STAGING (`stag...`) | Test before live |
-| **Local** | `dist/index.html` in browser | Supabase STAGING (a plain `build.py`) | Quick visual sanity |
-
-Production and staging use **separate Supabase projects** so test data never
-touches real customer data. `src/app.jsx` names neither: `build.py` writes
-the URL and key into the page for the environment it builds (CH0087-OPS-2611180920). A plain
-build and `--deploy-draft` get staging, `--deploy` gets production, and no flag
-chooses otherwise. The build refuses a page carrying the other environment's
-project, no URL, or a secret key, and after a draft deploy it checks the
-served page the same way.
-
-### The local secrets file
-
-`build.py` reads both sets from **`env.local.json`** in the repo root, and
-`run_tests.py` reads staging's for its cleanup. That file is gitignored and
-never leaves this machine, which is why keys are never hand-typed and never
-committed. If it is missing, `build.py` refuses and points here. Its shape:
-
-```json
-{
-  "production": {
-    "url": "https://<prod-project-ref>.supabase.co",
-    "anon_key": "<production publishable key>"
-  },
-  "staging": {
-    "url": "https://<staging-project-ref>.supabase.co",
-    "anon_key": "<staging publishable key>"
-  }
-}
-```
-
-Before anything else, confirm it is ignored: `git check-ignore env.local.json`
-must print the filename. Both Supabase projects already exist — this file only
-records how to reach them. Rebuilding staging itself is ENV1's job
-(`docs/tickets/TICKET-ENV1-staging-refresh.md`), which also sets out why staging
-is a sound rehearsal for app changes and a poor one for data changes.
-
----
+The stack's own rules are in its adapter's adapter.md (sdlc.toml [project] adapter; supabase-netlify: plugin/adapters/supabase-netlify/adapter.md).
 
 ## Branch model
 
@@ -240,18 +200,7 @@ it governs.
 
 ## Migrations (only when a ticket touches the DB)
 
-1. Claude Code **writes** the migration as a reviewable `.sql` file. It does
-   **not** run it.
-2. You and Claude review it together — idempotent (`ADD COLUMN IF NOT EXISTS`),
-   non-destructive, with self-verifying `SELECT`s at the end.
-3. You run it **manually** in the Supabase SQL editor: **staging first**,
-   verify, then **production** at promote.
-4. Deploy code first; run the migration promptly after (the app tolerates the
-   column being briefly absent).
-
-Never auto-run. No `pg_cron`. No migrations wired into `build.py`.
-
----
+The stack's own rules are in its adapter's adapter.md (sdlc.toml [project] adapter; supabase-netlify: plugin/adapters/supabase-netlify/adapter.md).
 
 ## Record-keeping
 
@@ -305,17 +254,6 @@ becomes a sales asset for enterprise regulated-industry later.
 
 ---
 
-## Code guardrails (the crash classes that actually bit us)
+## Code guardrails
 
-- **Temporal dead zone (TDZ):** a `const` referencing another `const` before
-  its declaration line crashes the app at load. Place dependent maps after
-  their referenced declarations. `static_checks.py` / ESLint watch for this.
-- **Single source of truth for status:** labels + definitions + colors live on
-  the `STATUSES` constant. Never hardcode a label string — read from `STATUSES`.
-- **Soft-delete chokepoint:** `dbLoadAccounts` filters `deleted_at IS NULL`
-  once, so every consumer inherits the exclusion. Don't patch per-read-path.
-- **Pinned CDN deps** in `build.py` (Babel 7.24.7, React 18.3.1, etc.) — an
-  unpinned Babel once blanked the whole app. `health_check.py` watches for it.
-- **`python3`, not `python`** on this Mac.
-- **Never skip the click-through** (open a record) — every production crash so
-  far only showed when a screen actually rendered.
+The stack's own rules are in its adapter's adapter.md (sdlc.toml [project] adapter; supabase-netlify: plugin/adapters/supabase-netlify/adapter.md).

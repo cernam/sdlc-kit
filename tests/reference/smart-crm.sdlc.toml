@@ -112,6 +112,25 @@ items = [
   "Hardcoded vocabulary -- status labels must come from STATUSES; the entity noun and field labels such as Specialty and Network must come from the industry pack via usePack(), never from a literal.",
 ]
 
+[netlify]
+site_id = "00000000-0000-0000-0000-000000000000"   # the smart-crm-example Netlify site
+
+# Supabase project refs: public by design (the publishable key and URL ship in the
+# page; RLS is the boundary). Here so the deployed page can be checked.
+[supabase]
+prod_ref = "prodrefexample000000a"
+staging_ref = "stagingrefexample00b"
+
+[build.cdn_pins]
+"@babel/standalone" = "7.24.7"
+"react@" = "18.3.1"
+"react-dom@" = "18.3.1"
+"supabase-js@" = "2.45.4"
+
+[staging_guards]
+dirs = ["tests", "supabase/seeds"]
+content_dirs = ["tools"]
+
 # promote.py's steps: its call-site names, the DEPLOY_CHECKLIST.md numbers it
 # prints (was SHOWN in promote.py) and the title words check 10 matched.
 [[promote.steps]]

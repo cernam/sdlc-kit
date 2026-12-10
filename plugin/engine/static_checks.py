@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.path.dirname(os.path.dirname(HERE))      # .../plugin/engine -> .../plugin
+KIT = os.path.dirname(HERE)                       # .../plugin/engine -> .../plugin
 sys.path.insert(0, HERE)
 import kitconfig  # noqa: E402
 

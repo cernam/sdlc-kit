@@ -41,6 +41,12 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `migrations.run_where` | text | no | `the production database` | where a migration is run on production, as promote says it |
 | `reviewer.stack` | text | no | empty | what the app is and how it is built and deployed; the reviewer agent reads it first |
 | `reviewer.items` | list | no | none | this project's own failure modes, each one that has broken production; the reviewer checks them first |
+| `netlify.site_id` | text | no | empty | supabase-netlify: the Netlify site whose deploy history the health check reads |
+| `supabase.prod_ref` | text | no | empty | supabase-netlify: the production project ref the served page must carry |
+| `supabase.staging_ref` | text | no | empty | supabase-netlify: the staging project ref that must never reach production |
+| `build.cdn_pins` | table | no | empty | CDN dependencies the build pins, `"name" = "version"`; the health check confirms each |
+| `staging_guards.dirs` | list | no | `["tests", "supabase/seeds"]` | supabase-netlify: folders whose every `*.sql` must carry the staging guard |
+| `staging_guards.content_dirs` | list | no | `["tools"]` | supabase-netlify: folders whose `*.sql` is checked when its text says staging only |
 | `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example

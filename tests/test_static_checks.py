@@ -90,6 +90,18 @@ class StaticChecks(unittest.TestCase):
         r = self.run_checks()
         self.assertIn("adapter = 'nope'", r.stderr)
 
+    def test_the_real_adapter_loads_and_its_checks_run(self):
+        """CH0108 step 9: part 2 looked for adapters one folder too high; only a
+        missing adapter was tested, which fails either way."""
+        s = self.cfg.read_text()
+        self.cfg.write_text(s.replace('repo_folder = "demo"', 'repo_folder = "demo"\nadapter = "supabase-netlify"', 1))
+        v = self.root / "app" / "version.js"
+        v.write_text(v.read_text() + 'const u = "https://abcdefgh.supabase.co";\n')
+        r = self.run_checks()
+        self.assertNotIn("does not exist", r.stderr)
+        # check 9, the adapter's own, ran (check 5 depends on Babel being installed, lesson 16)
+        self.assertIn("app/version.js holds a Supabase URL or key", r.stdout, r.stderr)
+
     def test_check_10_catches_a_step_the_checklist_moved(self):
         cl = self.root / "DEPLOY_CHECKLIST.md"
         cl.write_text(cl.read_text().replace("**3. The step 10 words**", "**3. Something else**"))
