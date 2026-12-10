@@ -10,6 +10,14 @@ adapter = "supabase-netlify"
 [version]
 file = "src/app.jsx"
 release_line = '^\s*const APP_RELEASE\s*='
+prefix = "Smart CRM v"       # the default too; written out because ship.py's RELEASE_RX quoted it
+also_in = ["build.py"]
+bump_dirs = ["src"]
+
+[backlog]
+file = "docs/BACKLOG.md"
+tool = "tools/sync_backlog.py"
+shipped_anchor = "` |\n\n**P1 is complete.**"
 
 [deploy]
 fingerprint_dirs = ["src"]

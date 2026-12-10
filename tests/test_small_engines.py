@@ -86,6 +86,35 @@ class Governance(unittest.TestCase):
             self.assertNotIn("gone/away.txt", run())
 
 
+class BackupTools(unittest.TestCase):
+    """What P1 changed in clean_backups and restore_backup: they find the project
+    from where they are run (D2). Their full tests, tools/test_clean_backups.py
+    and tools/test_restore_backup.py, copy all of Smart CRM's files and stay in
+    smart-crm until P2 (D7)."""
+
+    def test_clean_backups_works_on_the_project_it_is_run_in(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = make_project(t)
+            sub = root / "app"
+            r = subprocess.run([str(ENGINE / "clean_backups")], cwd=sub, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(r.stdout.splitlines()[0], f"clean_backups: {root}")
+
+    def test_restore_backup_lists_the_project_it_is_run_in(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = make_project(t)
+            r = subprocess.run([str(ENGINE / "restore_backup")], cwd=root, capture_output=True, text=True)
+            self.assertEqual(r.stdout.splitlines()[0], f"restore_backup: {root}", r.stdout + r.stderr)
+
+    def test_outside_a_project_both_stop_plainly(self):
+        with tempfile.TemporaryDirectory() as t:
+            for tool in ("clean_backups", "restore_backup"):
+                r = subprocess.run([str(ENGINE / tool)], cwd=t, capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn(f"{tool}: ", r.stderr)
+                self.assertIn("cd into the project", r.stderr)
+
+
 class Reference(unittest.TestCase):
     def test_smart_crm_reference_config_loads(self):
         with tempfile.TemporaryDirectory() as t:

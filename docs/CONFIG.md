@@ -21,6 +21,12 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `checks.source_file` | text | no | `version.file` | the file the static checks read |
 | `checks.order` | list | no | adapter, then project, then kit checks | every static check by name, in the order it runs; a name no source provides, or a check left out, stops the run |
 | `checks.project` | list of tables | no | none | the project's own check files, each `[[checks.project]] file = "tools/x.py"` defining `CHECKS = {name: function}` |
+| `version.prefix` | text | no | `<project.name> v` | the text before `X.Y.Z` in the release line |
+| `version.also_in` | list | no | none | other files carrying the same version string, bumped together (Smart CRM: `build.py`) |
+| `version.bump_dirs` | list | no | `deploy.fingerprint_dirs` | folders whose change bumps the version at ship |
+| `backlog.file` | text | no | `docs/BACKLOG.md` | the backlog file, until P2 moves the backlog to GitHub Issues |
+| `backlog.tool` | text | no | empty (no backlog checks) | the project's backlog script, which ship, promote and pre_promote run and read |
+| `backlog.shipped_anchor` | text | no | empty | the text ending the Shipped table; it must hold a blank line, where ship.py adds rows |
 | `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example

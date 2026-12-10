@@ -65,6 +65,18 @@ SCHEMA = {
                         default=[]),
     "checks.project": Key(list, "the project's own check files: [[checks.project]] file = \"tools/x.py\"",
                           default=[], check=lambda v: _tables(v, {"file": str})),
+    "version.prefix": Key(str, "the text before X.Y.Z in the release line; default: '<project.name> v'",
+                          default=lambda v: f"{v['project.name']} v"),
+    "version.also_in": Key(list, "other files that carry the same version string (bumped together)",
+                           default=[]),
+    "version.bump_dirs": Key(list, "folders whose change bumps the version; default: deploy.fingerprint_dirs",
+                             default=lambda v: v["deploy.fingerprint_dirs"]),
+    "backlog.file": Key(str, "the backlog file (until P2's GitHub Issues)", default="docs/BACKLOG.md"),
+    "backlog.tool": Key(str, "the project's backlog script, run and read by ship, promote and pre_promote; "
+                             "empty: no backlog checks", default=""),
+    "backlog.shipped_anchor": Key(str, "the text that ends the Shipped table; ship.py adds rows above its blank line",
+                                  default="", check=lambda v: None if (not v or "\n\n" in v)
+                                  else "must contain a blank line (rows go in at it)"),
     "promote.steps": Key(list, "the steps promote.py walks: name, the checklist number it prints, its title words",
                          required=True,
                          check=lambda v: _tables(v, {"name": str, "shown": int, "title_words": str})),
