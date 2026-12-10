@@ -1,0 +1,13 @@
+[project]
+name = "sdlc-kit"
+version = "0.1.0"
+description = "The Smart CRM SDLC process, packaged for any project: engine, Claude Code plugin and Copier template"
+readme = "README.md"
+requires-python = ">=3.12"
+# The kit imports only the standard library (CH0108 D8). uv and Copier run
+# around it and are never imported, so this list stays empty.
+dependencies = []
+
+[tool.uv]
+# Not an installable package: the engine is run from its folder, by path.
+package = false

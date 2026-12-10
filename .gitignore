@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# Secrets never enter the kit (CH0108 rubric, security)
+env.local.json
+.env
+tests/.env
+
+# Copier conflict files and a project's local state
+*.rej
+.receipts/
+.handoff*
+.last_draft.json

@@ -1,0 +1,144 @@
+"""
+kitconfig.py - finds the project and reads its sdlc.toml (CH0108 D2, D3).
+
+Every engine calls this instead of working out paths from its own location:
+the kit lives in one place and the project in another, so the project is
+found from where the command is run.
+
+    from kitconfig import load
+    cfg = load()                  # finds the project, reads sdlc.toml
+    cfg.root                      # the project folder, a Path
+    cfg["project.name"]           # a required key, or its default
+
+Every key the kit reads is declared once, in SCHEMA below, with its type,
+whether it is required, its default and one line of meaning. docs/CONFIG.md
+lists the same keys; tests/test_kitconfig.py fails if the two disagree.
+An unknown key in sdlc.toml stops the run, so a typo cannot pass silently.
+
+Standard library only (D8): tomllib needs Python 3.11 or later; the kit pins
+3.12 with uv.
+"""
+import os
+import subprocess
+import tomllib
+from pathlib import Path
+
+CONFIG_FILE = "sdlc.toml"
+
+
+class KitConfigError(Exception):
+    """A project or config problem the person running the command must fix."""
+
+
+class Key:
+    def __init__(self, kind, doc, required=False, default=None):
+        self.kind = kind          # str, int, bool, list or dict
+        self.doc = doc
+        self.required = required
+        self.default = default    # a value, or a function of the loaded values
+
+
+# One entry per key, "section.name". Engines add their keys here as they move
+# into the kit (P1 step 8); docs/CONFIG.md gains the same row in the same edit.
+SCHEMA = {
+    "project.name": Key(str, "the project's display name, as it appears in its version line",
+                        required=True),
+    "project.repo_folder": Key(str, "the project's folder name, as cloned", required=True),
+    "project.workspace": Key(str, "where the project lives on the owner's Mac",
+                             default=lambda v: f"~/Workspace/{v['project.repo_folder']}"),
+    "project.scratch": Key(str, "the one scratch folder for dry runs, cleared each loop",
+                           default=lambda v: f"~/{v['project.repo_folder']}-scratch"),
+}
+
+
+def project_root(cwd=None, env=None):
+    """The project folder: $CLAUDE_PROJECT_DIR (hooks), else the git top-level
+    of the current folder. Never the kit's own location."""
+    env = os.environ if env is None else env
+    given = env.get("CLAUDE_PROJECT_DIR")
+    if given:
+        root = Path(given)
+        if not root.is_dir():
+            raise KitConfigError(f"CLAUDE_PROJECT_DIR is {given}, which is not a folder")
+        return root.resolve()
+    here = Path(cwd) if cwd else Path.cwd()
+    r = subprocess.run(["git", "-C", str(here), "rev-parse", "--show-toplevel"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise KitConfigError(f"{here} is not inside a git project; "
+                             f"cd into the project first (the one with {CONFIG_FILE})")
+    return Path(r.stdout.strip()).resolve()
+
+
+def _flatten(table, prefix=""):
+    """{'project': {'name': 'x'}} -> {'project.name': 'x'}. A table whose key
+    is declared in SCHEMA as a dict stays whole."""
+    out = {}
+    for k, v in table.items():
+        key = f"{prefix}{k}"
+        if isinstance(v, dict) and SCHEMA.get(key, Key(None, "")).kind is not dict:
+            out.update(_flatten(v, key + "."))
+        else:
+            out[key] = v
+    return out
+
+
+def _type_ok(value, kind):
+    if kind is int:
+        return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, kind)
+
+
+def _show(key):
+    section, _, name = key.rpartition(".")
+    return f"[{section}] {name}"
+
+
+class Config:
+    def __init__(self, root, values):
+        self.root = root
+        self.path = root / CONFIG_FILE
+        self._values = values
+
+    def __getitem__(self, key):
+        if key not in SCHEMA:
+            raise KeyError(f"{key} is not a kit config key (kitconfig.SCHEMA)")
+        return self._values[key]
+
+    def get(self, key, fallback=None):
+        return self._values.get(key, fallback)
+
+
+def load(root=None, cwd=None, env=None):
+    """Read and check <project>/sdlc.toml. Stops, naming the key, on a missing
+    required key, a wrong type or an unknown key."""
+    root = Path(root).resolve() if root else project_root(cwd=cwd, env=env)
+    path = root / CONFIG_FILE
+    if not path.is_file():
+        raise KitConfigError(f"no {CONFIG_FILE} in {root}; a project gets one from "
+                             f"`uvx copier copy` of the kit's template")
+    try:
+        with path.open("rb") as f:
+            raw = _flatten(tomllib.load(f))
+    except tomllib.TOMLDecodeError as e:
+        raise KitConfigError(f"{path}: not valid TOML: {e}") from None
+
+    unknown = sorted(k for k in raw if k not in SCHEMA)
+    if unknown:
+        raise KitConfigError(f"{path}: unknown key {_show(unknown[0])}"
+                             + (f" and {len(unknown) - 1} more" if len(unknown) > 1 else "")
+                             + "; the keys are listed in the kit's docs/CONFIG.md")
+
+    values = {}
+    for key, spec in SCHEMA.items():
+        if key in raw:
+            if not _type_ok(raw[key], spec.kind):
+                raise KitConfigError(f"{path}: {_show(key)} must be a {spec.kind.__name__}, "
+                                     f"not {type(raw[key]).__name__}")
+            values[key] = raw[key]
+        elif spec.required:
+            raise KitConfigError(f"{path}: missing required key {_show(key)} ({spec.doc})")
+    for key, spec in SCHEMA.items():          # defaults may read the values above
+        if key not in values:
+            values[key] = spec.default(values) if callable(spec.default) else spec.default
+    return Config(root, values)

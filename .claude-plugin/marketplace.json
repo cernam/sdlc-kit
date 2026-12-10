@@ -1,0 +1,14 @@
+{
+  "name": "cernam-sdlc",
+  "description": "the owner's SDLC kit for Claude Code projects",
+  "owner": {
+    "name": "Manuel Cerna"
+  },
+  "plugins": [
+    {
+      "name": "sdlc-kit",
+      "source": "./plugin",
+      "description": "Plan, build, check and promote loop: skills, reviewer agent, hooks and the engine they run"
+    }
+  ]
+}

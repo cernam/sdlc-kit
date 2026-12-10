@@ -1,0 +1,5 @@
+# Copier template for the files each project keeps (CH0108 D1, D17).
+# The questions are written at P1 step 10. The template defines no tasks,
+# so `--trust` is never needed.
+_subdirectory: template
+_min_copier_version: "9.0.0"
