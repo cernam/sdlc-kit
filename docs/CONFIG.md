@@ -39,6 +39,8 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `tests.run_cmd` | text | no | `run_tests.py staging` | runs the full staging suite; promote appends the draft URL |
 | `migrations.dir` | text | no | `migrations` | the database migrations folder |
 | `migrations.run_where` | text | no | `the production database` | where a migration is run on production, as promote says it |
+| `reviewer.stack` | text | no | empty | what the app is and how it is built and deployed; the reviewer agent reads it first |
+| `reviewer.items` | list | no | none | this project's own failure modes, each one that has broken production; the reviewer checks them first |
 | `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example

@@ -1,0 +1,84 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git commit *)",
+      "Bash(git merge *)",
+      "Bash(git push *)",
+      "Bash(git checkout main *)",
+      "Bash(git switch main *)",
+      "Bash(netlify deploy *--prod*)",
+      "Bash(python3 *build.py --deploy)",
+      "Bash(python3 *build.py --deploy *)",
+      "Read(/env.local.json)",
+      "Read(/tests/.env)",
+      "Bash(python3 promote.py*)",
+      "Bash(python3 */promote.py*)"
+    ],
+    "ask": [
+      "Edit(/tools/**)",
+      "Edit(/build.py)",
+      "Edit(/run_tests.py)",
+      "Edit(/pre_promote.py)",
+      "Edit(/githooks/**)",
+      "Edit(/.claude/**)",
+      "Edit(/netlify.toml)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/SDLC.md)",
+      "Edit(/DEPLOY_CHECKLIST.md)",
+      "Edit(/README.md)",
+      "Edit(/docs/BACKLOG.md)",
+      "Edit(/docs/DESIGN-SYSTEM.md)",
+      "Edit(/tests/RUBRICS.md)",
+      "Edit(/docs/.design-baseline.json)",
+      "Edit(/docs/.governance-baseline.json)"
+    ],
+    "allow": [
+      "Bash(python3 build.py)",
+      "Bash(python3 build.py --deploy-draft *)",
+      "Bash(python3 run_tests.py staging *)",
+      "Bash(python3 pre_promote.py *)",
+      "Bash(python3 tools/static_checks.py *)",
+      "Bash(python3 tools/check_design_system.py)",
+      "Bash(python3 tools/check_governance.py)",
+      "Bash(python3 tools/sync_backlog.py)",
+      "Bash(python3 tools/sync_backlog.py --next-id *)",
+      "Bash(python3 tools/check_receipt.py *)",
+      "Bash(python3 tools/health_check.py)",
+      "Bash(tools/restore_backup)",
+      "Bash(tools/restore_backup *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/pre_promote.py\" --quiet",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "[ -f \"$CLAUDE_PROJECT_DIR/.claude/lessons.md\" ] && cat \"$CLAUDE_PROJECT_DIR/.claude/lessons.md\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Update",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/static_checks_gate.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

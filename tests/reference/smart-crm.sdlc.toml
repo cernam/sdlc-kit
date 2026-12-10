@@ -99,6 +99,19 @@ forbid = "the answer is no.** No modal in this"
 why = "RD3b routes Escape for every overlay through the layer stack; the doc must not say again that no modal closes on Escape"
 cite = "tests/RUBRICS.md 'Still open' vs src/app.jsx (RD3b cab98c4)"
 
+[reviewer]
+# From .claude/agents/reviewer.md at 2f6513e: the stack line, and items 1, 4, 5, 6
+# and 8, the five that name Smart CRM's code. Items 2, 3, 7 and 9 to 13 are the
+# kit's reviewer's own.
+stack = "Smart CRM -- a single-file React+Babel CRM (src/app.jsx, styled by src/styles.css) backed by Supabase and deployed to Netlify via build.py"
+items = [
+  "Unguarded key lookups -- any STATUSES[x.status] or TIERS[x.tier] style lookup that could receive an unexpected value and render undefined or a blank screen. Do not rely on a remembered list: read the STATUSES and TIERS constants in src/app.jsx and use the keys you find there.",
+  "Supabase writes -- every .upsert() must pass onConflict: 'user_id,id' AND include user_id in the payload, or rows strand in localStorage. Flag any write that does not.",
+  "Credential hygiene -- no hardcoded production URL or keys; SUPABASE_URL must be a bare domain with no /rest/v1 suffix.",
+  "Build fragility -- no unpinned CDN imports; Babel, React, and supabase-js stay version-pinned in build.py.",
+  "Hardcoded vocabulary -- status labels must come from STATUSES; the entity noun and field labels such as Specialty and Network must come from the industry pack via usePack(), never from a literal.",
+]
+
 # promote.py's steps: its call-site names, the DEPLOY_CHECKLIST.md numbers it
 # prints (was SHOWN in promote.py) and the title words check 10 matched.
 [[promote.steps]]

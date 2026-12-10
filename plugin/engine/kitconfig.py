@@ -97,6 +97,8 @@ SCHEMA = {
     "migrations.dir": Key(str, "the database migrations folder", default="migrations"),
     "migrations.run_where": Key(str, "where a migration is run on production, as promote says it",
                                 default="the production database"),
+    "reviewer.stack": Key(str, "what the app is and how it is built and deployed, for the reviewer agent", default=""),
+    "reviewer.items": Key(list, "this project's own failure modes, reviewed first", default=[]),
     "promote.steps": Key(list, "the steps promote.py walks: name, the checklist number it prints, its title words",
                          required=True,
                          check=lambda v: _tables(v, {"name": str, "shown": int, "title_words": str})),

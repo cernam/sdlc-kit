@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# Smart CRM pre-push hook — runs static_checks.py before every push, then checks that the
+# backlog index header names the last src/ commit on main (tools/sync_backlog.py --index).
+# Blocks the push if static checks fail, so a broken build can't reach GitHub
+# (and therefore can't reach a deploy) regardless of how the change was made.
+#
+# This is the deterministic "hard gate". It does NOT run the full E2E suite
+# (that needs a live staging URL and stays a deliberate step: run_tests.py
+# staging <url> in the promote loop). It runs the fast, URL-free static checks.
+#
+# Escape hatch: git push --no-verify   (use only deliberately).
+#
+# Install: see tools/install-hooks.sh (this file is tracked in githooks/ and
+# symlinked into .git/hooks/ so it's version-controlled, unlike .git/hooks/).
+
+set -euo pipefail
+
+echo "→ pre-push: running static_checks.py ..."
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "✗ pre-push: python3 not found. Aborting push."
+  exit 1
+fi
+
+if [ ! -f tools/static_checks.py ]; then
+  echo "✗ pre-push: tools/static_checks.py not found (run from repo root?). Aborting."
+  exit 1
+fi
+
+if ! python3 tools/static_checks.py; then
+  echo ""
+  echo "✗ pre-push: static checks FAILED — push blocked."
+  echo "  Fix the issues above, or (deliberately) bypass with: git push --no-verify"
+  exit 1
+fi
+echo "✓ pre-push: static checks passed."
+
+echo "→ pre-push: checking the backlog index header ..."
+if python3 tools/sync_backlog.py --index; then
+  echo "✓ pre-push: backlog index header is current — push allowed."
+  exit 0
+else
+  echo ""
+  echo "✗ pre-push: the backlog index header is stale — push blocked."
+  echo "  Fix:  python3 tools/sync_backlog.py --index --fix"
+  echo "  then read the one-line diff (git diff docs/BACKLOG.md) and commit it."
+  echo "  Or, deliberately, bypass with: git push --no-verify"
+  exit 1
+fi
