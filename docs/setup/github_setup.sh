@@ -99,6 +99,18 @@ milestone "P4" "Collaborator test, v0.3: a test account reaches staging and cann
 milestone "P5" "Second project, v1.0: ProjectB runs on the kit with no core change"
 
 # ----------------------------------------------------------------- 5. issues
+# A new issue lands in the Stage column Inbox, not "No Stage" (CH0108 step 15).
+STAGE_IDS=""
+stage_inbox() {                           # project item id
+  if [ -z "$STAGE_IDS" ]; then
+    STAGE_IDS=$(out gh project field-list "$KIT_BOARD" --owner "$OWNER" --format json \
+      --jq '.fields[] | select(.name == "Stage") | .id + " " + (.options[] | select(.name == "Inbox") | .id)')
+    STAGE_PID=$(out gh project view "$KIT_BOARD" --owner "$OWNER" --format json --jq .id)
+  fi
+  run gh project item-edit --project-id "$STAGE_PID" --id "$1" \
+      --field-id "${STAGE_IDS%% *}" --single-select-option-id "${STAGE_IDS##* }" >/dev/null
+}
+
 existing=$(gh issue list --repo "$KIT_REPO" --state all --limit 500 --json title --jq '.[].title' 2>/dev/null || true)
 issue() {                                 # title labels milestone body
   if printf '%s\n' "$existing" | grep -qxF "$1"; then
@@ -109,7 +121,8 @@ issue() {                                 # title labels milestone body
   [ -n "$3" ] && ms=(--milestone "$3")
   # ${ms[@]+"${ms[@]}"}: an empty array is "unbound" to macOS's bash 3.2 under set -u
   url=$(out gh issue create --repo "$KIT_REPO" --title "$1" --label "$2" ${ms[@]+"${ms[@]}"} --body "$4")
-  run gh project item-add "$KIT_BOARD" --owner "$OWNER" --url "$url" >/dev/null
+  item=$(out gh project item-add "$KIT_BOARD" --owner "$OWNER" --url "$url" --format json --jq .id)
+  stage_inbox "$item"
   say "ISSUE ${url##*/} | $1"
 }
 

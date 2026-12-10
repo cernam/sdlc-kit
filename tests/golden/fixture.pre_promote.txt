@@ -9,7 +9,8 @@ Reports only. Exit code is always 0. Nothing here gates a deploy.
 
 3. Backlog index (step 9)
 -------------------------
-  ok    no [backlog] tool in sdlc.toml; backlog checks skipped
+  ok    no [backlog] tool in sdlc.toml; drift, index and ID checks skipped
+  ok    no shipped ticket lingering in Next, no dead blockers
 
 4. References to files git does not track
 -----------------------------------------

@@ -38,7 +38,7 @@ class PrePromote(unittest.TestCase):
         self.assertTrue(out.startswith("Demo - pre-promote state report"), out[:80])
         for n in (1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
             self.assertIn(f"\n{n}. ", out)
-        self.assertIn("no [backlog] tool in sdlc.toml; backlog checks skipped", out)
+        self.assertIn("no [backlog] tool in sdlc.toml; drift, index and ID checks skipped", out)
         self.assertIn("no design baseline in sdlc.toml", out)
         self.assertIn("ok    v0.1.0", out)
 

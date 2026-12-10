@@ -24,7 +24,9 @@ PR5 (23 Oct): an apply script may leave .claude/handoff.json with the step-11
 files and message and the step 10 findings it expected. promote.py uses it while
 it is still true of the tree; `python3 promote.py --no-handoff` ignores it.
 
-sdlc-kit (CH0108): every project value comes from sdlc.toml. The step numbers
+sdlc-kit (CH0108): every project value the P0 inventory quoted comes from
+sdlc.toml; a few generic literals (PENDING, docs/.design-baseline.json in a
+step title, the tools/clean_backups fix-it text) stay as written. The step numbers
 it prints come from [promote] steps (was SHOWN); commands such as the deploy
 come from [deploy], and a command starting with python3 runs on this
 interpreter, as the original's [PY, ...] lists did.
@@ -258,7 +260,7 @@ LAST_DRAFT = ".last_draft.json"
 
 
 def src_fingerprint():
-    """CH0094-TOOL-2611191029: tools/src_fingerprint.py, the one build.py records with the draft."""
+    """CH0094-TOOL-2611191029: the kit's src_fingerprint.py (plugin/engine), the same code build.py records with the draft."""
     spec = importlib.util.spec_from_file_location(
         "src_fingerprint", os.path.join(HERE, "src_fingerprint.py"))
     mod = importlib.util.module_from_spec(spec)

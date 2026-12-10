@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 ship.py - the ship step as one command (CH0079-TOOL-2611120926).
-sdlc-kit: every path and name below comes from sdlc.toml (CH0108); the
-defaults name the first project's layout.
+sdlc-kit: every path and name below comes from sdlc.toml (CH0108); its
+defaults are neutral or blank, and the first project's values live in its
+own sdlc.toml (tests/reference/smart-crm.sdlc.toml).
 
     python3 tools/ship.py <LEAD_ID> [CO_ID ...] [--version X.Y.Z | --no-version]
 
@@ -499,7 +500,7 @@ def main(argv=None):
     sec8 = pp[pp.index("8. Version string"):pp.index("9. Last E2E")]
     shown = new_v or cur
     if sec8.count(f"['{shown}']") != len(VERSION_FILES) or "FLAG" in sec8:
-        fail(f"pre_promote.py section 8 does not show {shown} in every version file:\n" + sec8, undo)
+        fail(f"pre_promote.py section 8 does not show {shown} in {'both files' if len(VERSION_FILES) == 2 else 'every version file'}:\n" + sec8, undo)
     print(f"[ok] Governance {f0} -> {f1}; backlog CLEAN, {n0} -> {n1} entries; static_checks "
           f"PASSED; receipt PASS; section 8 shows {shown} in {' and '.join(map(str, VERSION_FILES))}.")
 

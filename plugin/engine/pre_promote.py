@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
 pre_promote.py - read the state the checklist assumes you remember.
-sdlc-kit (CH0108): every project value comes from sdlc.toml; the history
+sdlc-kit (CH0108): every project value the P0 inventory quoted comes from
+sdlc.toml (a few generic paths, e.g. docs/BACKLOG.md in notes, stay as written); the history
 below is the first project's, kept because it is why each section exists.
 
-REPORTS ONLY. Exit code is always 0. Reads; never writes. Not wired into
+REPORTS ONLY. Exit code is 0, except when sdlc.toml or the project root
+cannot be read: kitconfig then stops the run with exit 1 (CH0108 D3).
+Reads; never writes. Not wired into
 build.py, not a hook, not referenced by DEPLOY_CHECKLIST.md. It cannot block a
 deploy and it cannot stand between the real user and a fix.
 
@@ -175,33 +178,39 @@ def shipped_rows():
 
 
 def _backlog_tool():
-    """The project's backlog script, sdlc.toml [backlog] tool (CH0108 D5)."""
+    """The project's backlog script, sdlc.toml [backlog] tool (CH0108 D5).
+    Loaded once and reused, as the original's `import sync_backlog` was."""
+    if "sync_backlog" in sys.modules:
+        return sys.modules["sync_backlog"]
     import importlib.util
     path = os.path.join(ROOT, CFG["backlog.tool"])
     sys.path.insert(0, os.path.dirname(path))
     spec = importlib.util.spec_from_file_location("sync_backlog", path)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules["sync_backlog"] = mod
     spec.loader.exec_module(mod)
     return mod
 
 
 def check_backlog():
     section("3. Backlog index (step 9)")
-    if not CFG["backlog.tool"]:
-        ok("no [backlog] tool in sdlc.toml; backlog checks skipped")
-        return
-    try:
-        sync_backlog = _backlog_tool()
-        missing, unknown, n = sync_backlog.drift_report()
-    except Exception as e:
-        print(f"  (could not run drift_report: {e})")
-        missing, unknown, n = {}, set(), 0
+    has_tool = bool(CFG["backlog.tool"])   # D4 kind 4: blank-setting guard
+    if not has_tool:
+        ok("no [backlog] tool in sdlc.toml; drift, index and ID checks skipped")
+        missing, unknown, n = {}, set(), None
+    else:
+        try:
+            sync_backlog = _backlog_tool()
+            missing, unknown, n = sync_backlog.drift_report()
+        except Exception as e:
+            print(f"  (could not run drift_report: {e})")
+            missing, unknown, n = {}, set(), 0
 
     if missing:
         for tid, (h, subj) in missing.items():
             note(f"{tid} ({h}) shipped on main but has no Shipped row",
                  "DEPLOY_CHECKLIST.md step 9 - the ship step moves the row into Shipped")
-    else:
+    elif n is not None:
         ok(f"Shipped table complete ({n} entries)")
     for h in sorted(unknown):
         note(f"Shipped table cites {h}, which is not on main",
@@ -248,6 +257,8 @@ def check_backlog():
     if not still_listed and not blockers:
         ok("no shipped ticket lingering in Next, no dead blockers")
 
+    if not has_tool:
+        return
     # The header line carries state. tools/sync_backlog.py --index verifies it
     # (BK1) and the pre-push hook runs the same function, so this report and
     # the gate cannot disagree. The header names the commit production was
