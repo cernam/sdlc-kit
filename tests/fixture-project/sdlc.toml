@@ -1,0 +1,14 @@
+# The kit's test project (CH0108 D7): no app, just enough for the engines.
+[project]
+name = "Demo"
+repo_folder = "demo"
+
+[version]
+file = "app/version.js"
+release_line = '^const RELEASE = '
+
+[deploy]
+fingerprint_dirs = ["app"]
+
+[receipt]
+scope = ["app", "tests"]

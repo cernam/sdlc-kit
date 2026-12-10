@@ -48,6 +48,15 @@ SCHEMA = {
                              default=lambda v: f"~/Workspace/{v['project.repo_folder']}"),
     "project.scratch": Key(str, "the one scratch folder for dry runs, cleared each loop",
                            default=lambda v: f"~/{v['project.repo_folder']}-scratch"),
+    "version.file": Key(str, "the file that holds the release line, relative to the project root",
+                        required=True),
+    "version.release_line": Key(str, "regex matching the release line in version.file (ship.py bumps it)",
+                                required=True),
+    "deploy.fingerprint_dirs": Key(list, "folders whose content fingerprints a draft build (promote step 6)",
+                                   default=["src"]),
+    "receipt.scope": Key(list, "folders whose diff a read receipt must cover", default=["src", "tests"]),
+    "governance.allow_absent": Key(dict, "paths documents may cite that correctly do not exist, each with its reason",
+                                   default={}),
 }
 
 

@@ -16,6 +16,10 @@ GOOD = """\
 [project]
 name = "Demo"          # trailing comments too
 repo_folder = "demo"
+
+[version]
+file = "app/version.js"
+release_line = '^const RELEASE = '
 """
 
 
@@ -68,21 +72,21 @@ class Load(Base):
         self.assertEqual(cfg["project.scratch"], "~/demo-scratch")
 
     def test_given_value_beats_default(self):
-        self.write(GOOD + 'scratch = "~/elsewhere"\n')
+        self.write(GOOD.replace('repo_folder = "demo"\n', 'repo_folder = "demo"\nscratch = "~/elsewhere"\n'))
         self.assertEqual(load(self.proj)["project.scratch"], "~/elsewhere")
 
     def test_missing_required_key_is_named(self):
-        self.write('[project]\nname = "Demo"\n')
+        self.write('[project]\nname = "Demo"\n[version]\nfile = "a"\nrelease_line = "b"\n')
         with self.assertRaisesRegex(KitConfigError, r"missing required key \[project\] repo_folder"):
             load(self.proj)
 
     def test_wrong_type_is_named(self):
-        self.write('[project]\nname = 3\nrepo_folder = "demo"\n')
+        self.write(GOOD.replace('name = "Demo"', 'name = 3'))
         with self.assertRaisesRegex(KitConfigError, r"\[project\] name must be a str, not int"):
             load(self.proj)
 
     def test_unknown_key_stops(self):
-        self.write(GOOD + 'nmae = "typo"\n')
+        self.write(GOOD.replace('repo_folder = "demo"\n', 'repo_folder = "demo"\nnmae = "typo"\n'))
         with self.assertRaisesRegex(KitConfigError, r"unknown key \[project\] nmae"):
             load(self.proj)
 

@@ -1,0 +1,28 @@
+# Smart CRM's sdlc.toml (CH0108 step 8). Every value the P0 inventory quoted
+# from Smart CRM's files has a key here, added in the same edit that took it
+# out of the engine. P2 copies this file into ~/Workspace/smart-crm.
+
+[project]
+name = "Smart CRM"
+repo_folder = "smart-crm"
+
+[version]
+file = "src/app.jsx"
+release_line = '^\s*const APP_RELEASE\s*='
+
+[deploy]
+fingerprint_dirs = ["src"]
+
+[receipt]
+scope = ["src", "tests"]
+
+[governance.allow_absent]
+# CLAUDE.md names this among things the repo deliberately does NOT have
+# ("no build step, no Zod, no src/features/ layout"): a counterexample.
+"src/features/" = "cited as something this repo deliberately does not do"
+# Gitignored by design and never in the tree; SDLC.md documents its shape.
+"env.local.json" = "gitignored local secrets, never committed"
+"dist/index.html" = "build output, gitignored"
+# Written by the Playwright json reporter on every run and wiped at the start
+# of the next; DEPLOY_CHECKLIST.md step 5 names it as where a red run is read.
+"tests/test-results/results.json" = "test-run output, gitignored"

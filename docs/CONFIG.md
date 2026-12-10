@@ -12,10 +12,21 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `project.repo_folder` | text | yes | | the project's folder name, as cloned |
 | `project.workspace` | text | no | `~/Workspace/<repo_folder>` | where the project lives on the owner's Mac |
 | `project.scratch` | text | no | `~/<repo_folder>-scratch` | the one scratch folder for dry runs, cleared each loop |
+| `version.file` | text | yes | | the file that holds the release line, relative to the project root |
+| `version.release_line` | text (regex) | yes | | matches the release line in `version.file` (ship.py bumps it) |
+| `deploy.fingerprint_dirs` | list | no | `["src"]` | folders whose content fingerprints a draft build (promote step 6) |
+| `receipt.scope` | list | no | `["src", "tests"]` | folders whose diff a read receipt must cover |
+| `governance.allow_absent` | table | no | empty | paths documents may cite that correctly do not exist: `"path" = "reason"` |
 
 ## Example
 
     [project]
-    name = "Smart CRM"
-    repo_folder = "smart-crm"
+    name = "Demo"
+    repo_folder = "demo"
     # workspace and scratch take their defaults
+
+    [version]
+    file = "app/version.js"
+    release_line = '^const RELEASE = '      # single quotes: a TOML literal string, no escaping
+
+Smart CRM's full file is `tests/reference/smart-crm.sdlc.toml`.
