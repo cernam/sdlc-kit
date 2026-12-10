@@ -77,6 +77,7 @@ SCHEMA = {
     "backlog.shipped_anchor": Key(str, "the text that ends the Shipped table; ship.py adds rows above its blank line",
                                   default="", check=lambda v: None if (not v or "\n\n" in v)
                                   else "must contain a blank line (rows go in at it)"),
+    "tests.dir": Key(str, "the E2E suite's folder (Playwright runs there)", default="tests"),
     "promote.steps": Key(list, "the steps promote.py walks: name, the checklist number it prints, its title words",
                          required=True,
                          check=lambda v: _tables(v, {"name": str, "shown": int, "title_words": str})),

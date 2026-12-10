@@ -27,6 +27,7 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `backlog.file` | text | no | `docs/BACKLOG.md` | the backlog file, until P2 moves the backlog to GitHub Issues |
 | `backlog.tool` | text | no | empty (no backlog checks) | the project's backlog script, which ship, promote and pre_promote run and read |
 | `backlog.shipped_anchor` | text | no | empty | the text ending the Shipped table; it must hold a blank line, where ship.py adds rows |
+| `tests.dir` | text | no | `tests` | the E2E suite's folder; Playwright runs there and writes `test-results/` |
 | `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example
