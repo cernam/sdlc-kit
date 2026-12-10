@@ -1,0 +1,41 @@
+# <ID>: <one-line title>
+
+Written <date> against dev at <commit>. Copy this file to
+`docs/plans/ticket-<ID>-plan.md` and fill it in; the ticket template and the ID
+rule are in CLAUDE.kit.md, Before any code.
+
+    <the ticket block, every field from CLAUDE.kit.md>
+
+## Intent
+
+One paragraph: what this changes for the user, and why now.
+
+## Spec
+
+What is built, the files it touches and nothing else, any schema change as a
+migration draft, and the test decision under RUBRICS.md Part 1 with the line
+quoted. Point at ARCHITECTURE.md and docs/decisions/ instead of re-arguing them.
+
+## Plan
+
+- [ ] 1. <Owner> approves this plan (and the coaching, if the coach runs).
+- [ ] 2. <the first step>
+- [ ] 3. Review: <how the work is checked against its sources>
+- [ ] 4. `python3 tools/ship.py <ID>`
+- [ ] 5. `python3 promote.py`
+
+### Risks
+
+1. **<what could go wrong>** <how the plan stops it>
+
+## Commit subject
+
+<ID> <one paragraph, beginning with the ID>
+
+## Shipped rows
+
+- <ID> | <one line, no other pipes>
+
+## Follow-ups
+
+none

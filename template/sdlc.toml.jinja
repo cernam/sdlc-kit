@@ -1,0 +1,109 @@
+# {{ project_name }}'s sdlc.toml: every value the kit's engine reads for this
+# project. Written by Copier from the answers; yours to edit from here on
+# (keys: the kit's docs/CONFIG.md). An unknown key stops the engine, so a typo
+# cannot pass silently.
+
+[project]
+name = "{{ project_name }}"
+repo_folder = "{{ repo_folder }}"
+adapter = "{{ adapter }}"
+
+[version]
+file = "{{ version_file }}"
+release_line = '^\s*const APP_RELEASE\s*='
+also_in = ["build.py"]           # build.py's header carries the same version string
+
+[deploy]
+fingerprint_dirs = ["src"]
+draft_cmd = "python3 build.py --deploy-draft"
+prod_cmd = "python3 build.py --deploy"
+health_cmd = "python3 tools/health_check.py"   # P2 sets the engine's path
+production_url = "{{ production_url }}"
+
+[tests]
+run_cmd = "python3 run_tests.py staging"   # P2 sets the engine's path
+
+[migrations]
+dir = "supabase/migrations"
+run_where = "the production Supabase SQL editor"
+
+[netlify]
+site_id = "{{ netlify_site_id }}"
+
+[supabase]
+prod_ref = "{{ supabase_prod_ref }}"
+staging_ref = "{{ supabase_staging_ref }}"
+
+[build.cdn_pins]
+"@babel/standalone" = "7.24.7"
+"react@" = "18.3.1"
+"react-dom@" = "18.3.1"
+"supabase-js@" = "2.45.4"
+
+[reviewer]
+# What the app is, and the failure modes that have broken production here; the
+# reviewer agent reads both first. Add an item each time one bites.
+stack = ""
+items = []
+
+# The steps promote.py walks: its names, the DEPLOY_CHECKLIST.md number each
+# prints, and the words that checklist step's title must hold (check 10).
+[[promote.steps]]
+name = "5"
+shown = 6
+title_words = "click-through"
+
+[[promote.steps]]
+name = "9b"
+shown = 10
+title_words = "State report"
+
+[[promote.steps]]
+name = "10"
+shown = 11
+title_words = "Commit"
+
+[[promote.steps]]
+name = "11"
+shown = 12
+title_words = "Merge"
+
+[[promote.steps]]
+name = "12"
+shown = 13
+title_words = "then deploy"
+
+[[promote.steps]]
+name = "13"
+shown = 14
+title_words = "Migration on production"
+
+[[promote.steps]]
+name = "14"
+shown = 15
+title_words = "Health check."
+
+[[promote.steps]]
+name = "15"
+shown = 16
+title_words = "Verify"
+
+[[promote.steps]]
+name = "16b"
+shown = 17
+title_words = "Bookkeeping"
+
+[[promote.steps]]
+name = "16c"
+shown = 18
+title_words = "Design baseline"
+
+[[promote.steps]]
+name = "16"
+shown = 19
+title_words = "safe state"
+
+[[promote.steps]]
+name = "17"
+shown = 20
+title_words = "off-machine"

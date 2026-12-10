@@ -1,4 +1,4 @@
-# Smart CRM — Rubrics: testing, security, accessibility
+# {{ project_name }} — Rubrics: testing, security, accessibility
 <!-- governance: layer=5 role=STANDARD enforcer=rubric -->
 
 Three rubrics in one file, one part each. Each asks one question of a change
@@ -79,7 +79,7 @@ answer is "not worth a test," that's a valid answer.
   (`admin-test*@example.com`, one per Playwright worker, listed in
   `TEST_USER_EMAILS` in `tests/.env`; TP2). A new worker user is created in
   Authentication, Users, then seeded with `tests/seed_worker_users.sql` (TP4),
-  then added to the list. Never against a user's production book.
+  then added to the list. Never against {{ real_user }}'s production book.
 - **Production runs read-only smoke only** (`@smoke-readonly` tag). The
   `run_tests.py production` wrapper enforces this — it refuses to run mutating
   specs against prod.
@@ -121,7 +121,7 @@ answer is "not worth a test," that's a valid answer.
 When a change is worked on **with Claude (chat)**: Claude applies this rubric,
 states the test decision with reasoning ("needs a test — here's the draft" /
 "covered by existing suite" / "no test needed because …"), and drafts the test
-when warranted. The owner can overrule (he knows things the rubric doesn't).
+when warranted. {{ owner }} can overrule (he knows things the rubric doesn't).
 
 When a change is made **without a Claude chat** (Claude Code, hand edit): the
 same rubric applies — see `.claude/` guidance and the CLAUDE.md note so that
@@ -136,7 +136,7 @@ Claude Code is prompted to make the same call at build time.
 
 Added Oct 23 (RS1), after RB1 allow-listed a tool that writes tracked files and
 had no surface to name. A permission is what Claude Code may do without asking;
-changing one moves the line between "Claude does it" and "the owner decides".
+changing one moves the line between "Claude does it" and "{{ owner }} decides".
 
 - Show the `allow` / `ask` / `deny` diff in the handoff. `deny` and `ask` never
   shrink unless the ticket says so and why. A hooks change counts too: a hook
@@ -147,7 +147,7 @@ changing one moves the line between "Claude does it" and "the owner decides".
   can touch a tracked file.
 - A tool that writes tracked files puts back only what git already holds
   (RB1's HEAD rule), or the ticket says why not.
-- Every run is visible to the owner: a log, and a `pre_promote.py` section that
+- Every run is visible to {{ owner }}: a log, and a `pre_promote.py` section that
   lists the runs since the last promote.
 - The write-capable tools are recorded once, in `WRITE_CAPABLE` in
   `pre_promote.py`. Adding one is a one-line change there; section 13 then
@@ -228,7 +228,7 @@ views — Navigation mode reloads and drops you back to login.
 **New color pair**
 - Run the contrast check below before committing. 4.5:1 for normal text,
   3:1 for large text (18pt+/14pt bold) and for UI component boundaries.
-- Colors defined in `app.jsx` constants (like `STATUSES`) count — a CSS-only
+- Colors defined in source constants (like a status map) count — a CSS-only
   review will miss them.
 
 **New modal or overlay**
@@ -249,6 +249,6 @@ views — Navigation mode reloads and drops you back to login.
 When a change is worked on **with Claude (chat)**: Claude applies this rubric
 alongside the test and security decisions, and states it when there's something
 to state — a new control, input, modal, or color pair. Most changes need no
-mention. The owner can overrule.
+mention. {{ owner }} can overrule.
 
 When a change is made **without a Claude chat**: same rubric — see `CLAUDE.md`.

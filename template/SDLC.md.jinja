@@ -1,8 +1,8 @@
-# Smart CRM — Development Process (SDLC)
+# {{ project_name }} — Development Process (SDLC)
 <!-- governance: layer=2 role=POLICY enforcer=pending -->
 
 A right-sized process for a solo developer maintaining a live product.
-Heavy enough to prevent the bugs and chaos that hurt a real user (a user);
+Heavy enough to prevent the bugs and chaos that hurt a real user ({{ real_user }});
 light enough that one person actually follows it every time.
 
 **Guiding principle:** A light process you follow every time protects more
@@ -32,11 +32,11 @@ Every change is protected by how it's handled:
   runs it in the Supabase SQL editor — staging first, then production.
 - **Credentials** → the build. `build.py` writes the target environment's
   Supabase values into the page and refuses the other environment's, and
-  static check 9 blocks one in `src/app.jsx` (CH0087-OPS-2611180920). There is
+  static check 9 blocks one in `{{ version_file }}` (CH0087-OPS-2611180920). There is
   nothing to switch and nothing to grep (CH0088-OPS-2611180922).
 
 Why the database stays out of the automated pipeline: a bad code deploy rolls
-back from `main` in seconds; a bad migration against a user's real data does
+back from `main` in seconds; a bad migration against {{ real_user }}'s real data does
 not. Keep the human hand on the DB.
 
 ---
@@ -63,10 +63,10 @@ Edits to `tools/`, `build.py`, `run_tests.py`, `pre_promote.py`, `githooks/`,
 An agent's cheapest route past a failing gate is to edit the gate, so these are
 never unattended: Claude writes an apply script and you run it.
 
-### Promote zone — the owner only
+### Promote zone — {{ owner }} only
 
 The commit, the merge, the
-production deploy, step 16 against a user's real data, every migration, and the
+production deploy, step 16 against {{ real_user }}'s real data, every migration, and the
 Open Brain entry at step 22. These are denied outright to Claude Code. The
 Database zone above is not negotiable: never automated, never auto-run, no
 exceptions for a small migration.
@@ -119,7 +119,7 @@ Moves so far:
   machine with the folder mounted, with no Netlify CLI and no Babel, so a
   build, a static check or a draft deploy run there proves nothing about the
   Mac. Claude Code in Terminal runs on the Mac and may run them; the production
-  deploy is the owner's in either case.
+  deploy is {{ owner }}'s in either case.
 
 ---
 
@@ -188,7 +188,7 @@ the policy file gets no exemption from that.
 reaches production before it has been seen working on a real Netlify draft —
 not on localhost, not in a code review. The promote is a short, ordered,
 human-held sequence: commit, merge, deploy, then
-verification against a user's real data. Returning to a safe state — `dev`,
+verification against {{ real_user }}'s real data. Returning to a safe state — `dev`,
 level with `main` — is the last step of the loop, not cleanup after it.
 
 **What varies.** Migrations and data-health checks apply only when the ticket
@@ -214,7 +214,7 @@ The stack's own rules are in its adapter's adapter.md (sdlc.toml [project] adapt
   line claimed it was generated from `git log` when nothing generated it. The
   replacement verifies itself, which the old one never did.
 - **Git commit messages** say *why*, not just *what*.
-- **Version string** in `src/app.jsx` (About section) and the `build.py`
+- **Version string** in `{{ version_file }}` (About section) and the `build.py`
   header comment on a release: patch (bug fix) / minor (feature) / major
   (migration or breaking change).
 

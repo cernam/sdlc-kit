@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Smart CRM build script.
+{{ project_name }} build script.
 
 Reads:
-  src/app.jsx              — React app source (JSX, runtime-compiled by Babel)
+  {{ version_file }}              — React app source (JSX, runtime-compiled by Babel)
   src/styles.css           — All CSS (mobile-first design system)
   src/seed_accounts.json   — 67 Houston ASC seed accounts
   assets/icon-180.png      — Apple touch icon (180×180)
   assets/icon-192.png      — PWA icon (192×192)
 
 Writes:
-  dist/smart-crm.html      — Single self-contained file ready to deploy
+  dist/{{ repo_folder }}.html      — Single self-contained file ready to deploy
 
 Flags:
   --deploy           Build, then deploy dist/ to Netlify (requires netlify-cli)
@@ -21,7 +21,7 @@ Flags:
 Environment (CH0087-OPS-2611180920): the page gets its Supabase URL and key from
 env.local.json, written in by this script: staging for a plain build and
 --deploy-draft, production for --deploy. No flag chooses otherwise, so no
-command can build a production draft. src/app.jsx holds neither value.
+command can build a production draft. {{ version_file }} holds neither value.
 """
 import argparse
 import base64
@@ -47,7 +47,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 # A production deploy ships whatever is in the working tree, so the tree must
 # be exactly what main says it is. Added Oct 5 2026 after a commit failed on a
 # multi-line -m, the steps after it were typed one at a time, and RD3b reached
-# smart-crm.example with no commit behind it. The deploy is the last place this can
+# {{ production_url }} with no commit behind it. The deploy is the last place this can
 # be caught, so it is caught here, not only in the checklist prose.
 def _git(*args):
     return subprocess.run(["git", "--no-optional-locks", *args], cwd=ROOT,
@@ -57,7 +57,7 @@ def _git(*args):
 def tree_is_promotable():
     """--deploy refuses unless it is on main and no tracked file differs from
     HEAD. Untracked files do not count, so a transient apply script in the
-    root does not block a deploy. A Supabase URL in src/app.jsx is refused by
+    root does not block a deploy. A Supabase URL in {{ version_file }} is refused by
     static_checks check 9, which --deploy runs next, and check_page refuses a
     built page carrying the other environment's project (CH0088-OPS-2611180922)."""
     problems = []
@@ -88,7 +88,7 @@ def read_b64(path):
 
 
 # CH0087-OPS-2611180920: the Supabase URL and key are written into the page here, for the
-# environment the mode names, so src/app.jsx holds neither and nothing rewrites
+# environment the mode names, so {{ version_file }} holds neither and nothing rewrites
 # it. Every refusal below stops before a page is written.
 ENV_FILE = os.path.join(ROOT, "env.local.json")
 ENV_NAMES = ("staging", "production")
@@ -189,7 +189,7 @@ def check_served(url, env):
     last = None
     for _ in range(3):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "smart-crm-build"})
+            req = urllib.request.Request(url, headers={"User-Agent": "{{ repo_folder }}-build"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 html = r.read().decode("utf-8", errors="replace")
             last = page_problem(html, env)
@@ -206,7 +206,7 @@ def check_served(url, env):
 
 
 def build(env):
-    app_js = read('src/app.jsx')
+    app_js = read('{{ version_file }}')
     env_json = json.dumps({"SUPABASE_URL": env["url"], "SUPABASE_ANON_KEY": env["key"]})
     css = read('src/styles.css')
     icon_180 = read_b64('assets/icon-180.png')
@@ -214,19 +214,19 @@ def build(env):
 
     html = f"""<!DOCTYPE html>
 <!--
-  Smart CRM v2.9.4
-  Built and maintained by the owner, independent consultant.
+  {{ project_name }} v{{ start_version }}
+  Built and maintained by {{ maintainer }}.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title>Smart CRM</title>
+<title>{{ project_name }}</title>
 
 <!-- iOS PWA -->
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Smart CRM">
+<meta name="apple-mobile-web-app-title" content="{{ project_name }}">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1B3A6B">
 <link rel="apple-touch-icon" href="data:image/png;base64,{icon_180}">
@@ -358,7 +358,7 @@ def run_e2e(url):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Build (and optionally deploy) Smart CRM")
+    p = argparse.ArgumentParser(description="Build (and optionally deploy) {{ project_name }}")
     p.add_argument('--deploy', action='store_true', help='Deploy to Netlify production after building')
     p.add_argument('--deploy-draft', action='store_true', help='Deploy a draft preview (does not go live), then run the E2E suite against it')
     p.add_argument('--no-tests', action='store_true', help='With --deploy-draft: skip the E2E suite. Deliberate, and visible in the command you typed.')

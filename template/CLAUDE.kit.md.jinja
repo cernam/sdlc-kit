@@ -1,5 +1,5 @@
 # CLAUDE.kit.md
-<!-- sdlc-kit: the kit's working method, copied from Smart CRM CLAUDE.md at 2f6513e (CH0108 step 7). A project's CLAUDE.md imports this file and keeps its own product, facts and code guardrails (D14). -->
+<!-- sdlc-kit: the kit's working method, copied from the first project's CLAUDE.md at 2f6513e (CH0108 step 7). A project's CLAUDE.md imports this file and keeps its own product, facts and code guardrails (D14). -->
 
 ## Read these first
 
@@ -48,8 +48,7 @@ names and nothing is renumbered (CH0001, 23 Oct 2026).
   highest in `docs/BACKLOG.md` plus one; `python3 tools/sync_backlog.py
   --next-id <TYPE> <AREA>` prints the whole ID. A withdrawn ticket keeps its
   number, and its row, marked Withdrawn.
-- AREA, the primary area only: AUTH, DASH, ACCT, ACT, RPT, AI, MAP, DATA, API,
-  UI, TEST, TOOL, DOC, OPS. Other areas go in ALSO AFFECTS.
+- AREA, the primary area only: {{ areas }}. Other areas go in ALSO AFFECTS.
 - The timestamp is the creation time in Central time, set once.
 - A commit that only records state in `docs/BACKLOG.md` (Shipped rows, their
   hashes, the header, a `tools/triage.py` move) is bookkeeping and needs no ID. Any other change,
@@ -68,7 +67,7 @@ names and nothing is renumbered (CH0001, 23 Oct 2026).
   and push; if it is ever allow-listed it must join `WRITE_CAPABLE` in
   `pre_promote.py` (CH0018). The next promote's merge carries a move to main,
   `tools/triage.py list` shows the triage tables, and `tools/triage.py help`
-  lists every command with an example (CH0011). The owner decides what is
+  lists every command with an example (CH0011). {{ owner }} decides what is
   worked on and in what order; no check enforces the order or blocks an edit
   to the list. Deleting an item means withdrawing it: the row keeps its
   number, so the sequence has no gap. `pre_promote.py` section 14 lists a row
@@ -171,11 +170,11 @@ script.
   fixed number. A report that is clean has a different shape from one with
   findings, and a check must read both.
 - **Revert on any failed check**, and say so.
-- **Dry-run in `~/smart-crm-scratch/smart-crm`**, made by the apply-script
+- **Dry-run in `~/{{ repo_folder }}-scratch/{{ repo_folder }}`**, made by the apply-script
   skill's one line, with the real checks rather than stubs; step 20 clears it.
 - **Silence is a failure.** A script that exits 0 having printed nothing did
   not run.
-- **Who runs it.** The owner runs every apply script in Terminal. Claude writes
+- **Who runs it.** {{ owner }} runs every apply script in Terminal. Claude writes
   it, dry-runs it, delivers it to the repo root, and changes nothing else in
   the working tree. After delivery Claude verifies the file's checksum on
   disk; the delivery tool can report success and leave old bytes. A script
@@ -247,9 +246,9 @@ Within a day of a production ship:
    After that, a check beats a rule in this file, and a rule beats a lesson
    in `.claude/lessons.md`; the same kind of miss twice means at least a
    lesson. Before proposing a check or a rule, ask two questions: can the
-   tool just do this, and at what moment does the owner act? Claude proposes a
+   tool just do this, and at what moment does {{ owner }} act? Claude proposes a
    lesson and it
-   is added only when the owner says yes. **Verify**: the next three tickets of
+   is added only when {{ owner }} says yes. **Verify**: the next three tickets of
    the same kind of work show no repeat, and Open Brain is searched for the
    miss type before it is called fixed. A lesson leaves `.claude/lessons.md`
    when a check enforces it and three tickets have run clean; its history

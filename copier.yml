@@ -1,5 +1,62 @@
 # Copier template for the files each project keeps (CH0108 D1, D17).
-# The questions are written at P1 step 10. The template defines no tasks,
-# so `--trust` is never needed.
+# New project:  uvx copier copy --vcs-ref vX.Y.Z <kit> <project folder>
+# Upgrade:      cd <project> && uvx copier update --vcs-ref vX.Y.Z
+# The template defines no tasks, so --trust is never needed. In 0.1 the only
+# adapter is supabase-netlify (Next.js + Vercel waits for ProjectB, Q1).
 _subdirectory: template
 _min_copier_version: "9.0.0"
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: The app's display name (its version line reads "<name> vX.Y.Z")
+  validator: "{% if not project_name.strip() %}required{% endif %}"
+repo_folder:
+  type: str
+  help: The repo's folder name, as cloned
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+adapter:
+  type: str
+  help: The stack adapter
+  choices: [supabase-netlify]
+  default: supabase-netlify
+owner:
+  type: str
+  help: Who approves plans and runs the promote
+  default: the owner
+maintainer:
+  type: str
+  help: The page comment's "Built and maintained by ..."
+  default: "{{ owner }}"
+real_user:
+  type: str
+  help: Who the real user is, as the checklist names them ("Verify on <them>'s real data")
+  default: the real user
+version_file:
+  type: str
+  help: The app source file that holds the release line
+  default: src/app.jsx
+start_version:
+  type: str
+  default: "0.1.0"
+  when: false
+production_url:
+  type: str
+  help: The production site, without https://
+  default: ""
+areas:
+  type: str
+  help: Ticket ID areas, comma-separated
+  default: "UI, DATA, API, TEST, TOOL, DOC, OPS"
+netlify_site_id:
+  type: str
+  default: ""
+  when: "{{ adapter == 'supabase-netlify' }}"
+supabase_prod_ref:
+  type: str
+  default: ""
+  when: "{{ adapter == 'supabase-netlify' }}"
+supabase_staging_ref:
+  type: str
+  default: ""
+  when: "{{ adapter == 'supabase-netlify' }}"
