@@ -31,11 +31,12 @@ class KitConfigError(Exception):
 
 
 class Key:
-    def __init__(self, kind, doc, required=False, default=None):
+    def __init__(self, kind, doc, required=False, default=None, check=None):
         self.kind = kind          # str, int, bool, list or dict
         self.doc = doc
         self.required = required
         self.default = default    # a value, or a function of the loaded values
+        self.check = check        # optional: value -> error text, or None
 
 
 # One entry per key, "section.name". Engines add their keys here as they move
@@ -57,7 +58,28 @@ SCHEMA = {
     "receipt.scope": Key(list, "folders whose diff a read receipt must cover", default=["src", "tests"]),
     "governance.allow_absent": Key(dict, "paths documents may cite that correctly do not exist, each with its reason",
                                    default={}),
+    "project.adapter": Key(str, "the stack adapter in plugin/adapters/, or empty for none", default=""),
+    "checks.source_file": Key(str, "the file the static checks read; default: version.file",
+                              default=lambda v: v["version.file"]),
+    "checks.order": Key(list, "every static check by name, in run order; empty: adapter, project, kit",
+                        default=[]),
+    "checks.project": Key(list, "the project's own check files: [[checks.project]] file = \"tools/x.py\"",
+                          default=[], check=lambda v: _tables(v, {"file": str})),
+    "promote.steps": Key(list, "the steps promote.py walks: name, the checklist number it prints, its title words",
+                         required=True,
+                         check=lambda v: _tables(v, {"name": str, "shown": int, "title_words": str})),
 }
+
+
+def _tables(items, fields):
+    """Each item a table with exactly these fields and types; else the error."""
+    for i, item in enumerate(items, 1):
+        if not isinstance(item, dict) or set(item) != set(fields):
+            return f"entry {i} must have exactly {sorted(fields)}"
+        for f, kind in fields.items():
+            if not _type_ok(item[f], kind):
+                return f"entry {i}'s {f} must be a {kind.__name__}"
+    return None
 
 
 def project_root(cwd=None, env=None):
@@ -144,6 +166,9 @@ def load(root=None, cwd=None, env=None):
             if not _type_ok(raw[key], spec.kind):
                 raise KitConfigError(f"{path}: {_show(key)} must be a {spec.kind.__name__}, "
                                      f"not {type(raw[key]).__name__}")
+            problem = spec.check(raw[key]) if spec.check else None
+            if problem:
+                raise KitConfigError(f"{path}: {_show(key)}: {problem}")
             values[key] = raw[key]
         elif spec.required:
             raise KitConfigError(f"{path}: missing required key {_show(key)} ({spec.doc})")

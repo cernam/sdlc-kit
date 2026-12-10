@@ -20,6 +20,11 @@ repo_folder = "demo"
 [version]
 file = "app/version.js"
 release_line = '^const RELEASE = '
+
+[[promote.steps]]
+name = "5"
+shown = 1
+title_words = "Build"
 """
 
 
@@ -97,6 +102,11 @@ class Load(Base):
 
     def test_no_config_file(self):
         with self.assertRaisesRegex(KitConfigError, "no sdlc.toml"):
+            load(self.proj)
+
+    def test_a_malformed_step_is_named(self):
+        self.write(GOOD.replace("shown = 1", 'shown = "1"'))
+        with self.assertRaisesRegex(KitConfigError, r"\[promote\] steps: entry 1's shown must be a int"):
             load(self.proj)
 
     def test_undeclared_key_lookup_is_a_bug(self):

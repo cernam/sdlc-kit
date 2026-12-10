@@ -12,3 +12,64 @@ fingerprint_dirs = ["app"]
 
 [receipt]
 scope = ["app", "tests"]
+
+[[promote.steps]]
+name = "5"
+shown = 1
+title_words = "step 5 words"
+
+[[promote.steps]]
+name = "9b"
+shown = 2
+title_words = "step 9b words"
+
+[[promote.steps]]
+name = "10"
+shown = 3
+title_words = "step 10 words"
+
+[[promote.steps]]
+name = "11"
+shown = 4
+title_words = "step 11 words"
+
+[[promote.steps]]
+name = "12"
+shown = 5
+title_words = "step 12 words"
+
+[[promote.steps]]
+name = "13"
+shown = 6
+title_words = "step 13 words"
+
+[[promote.steps]]
+name = "14"
+shown = 7
+title_words = "step 14 words"
+
+[[promote.steps]]
+name = "15"
+shown = 8
+title_words = "step 15 words"
+
+[[promote.steps]]
+name = "16b"
+shown = 9
+title_words = "step 16b words"
+
+[[promote.steps]]
+name = "16c"
+shown = 10
+title_words = "step 16c words"
+
+[[promote.steps]]
+name = "16"
+shown = 11
+title_words = "step 16 words"
+
+[[promote.steps]]
+name = "17"
+shown = 12
+title_words = "step 17 words"
+

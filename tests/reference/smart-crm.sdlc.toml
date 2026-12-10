@@ -5,6 +5,7 @@
 [project]
 name = "Smart CRM"
 repo_folder = "smart-crm"
+adapter = "supabase-netlify"
 
 [version]
 file = "src/app.jsx"
@@ -26,3 +27,76 @@ scope = ["src", "tests"]
 # Written by the Playwright json reporter on every run and wiped at the start
 # of the next; DEPLOY_CHECKLIST.md step 5 names it as where a red run is read.
 "tests/test-results/results.json" = "test-run output, gitignored"
+
+[checks]
+source_file = "src/app.jsx"
+# The order Smart CRM's tools/static_checks.py ran them in at 2f6513e.
+order = ["no-env-in-source", "status-lookups", "entity-nouns", "undeclared-props",
+         "syntax", "design-system", "backlog-drift", "governance", "staging-guards",
+         "step-numbers"]
+
+[[checks.project]]
+file = "tools/smart_crm_checks.py"   # tests/reference/smart_crm_checks.py, placed by P2
+
+# promote.py's steps: its call-site names, the DEPLOY_CHECKLIST.md numbers it
+# prints (was SHOWN in promote.py) and the title words check 10 matched.
+[[promote.steps]]
+name = "5"
+shown = 6
+title_words = "click-through"
+
+[[promote.steps]]
+name = "9b"
+shown = 10
+title_words = "State report"
+
+[[promote.steps]]
+name = "10"
+shown = 11
+title_words = "Commit"
+
+[[promote.steps]]
+name = "11"
+shown = 12
+title_words = "Merge"
+
+[[promote.steps]]
+name = "12"
+shown = 13
+title_words = "then deploy"
+
+[[promote.steps]]
+name = "13"
+shown = 14
+title_words = "Migration on production"
+
+[[promote.steps]]
+name = "14"
+shown = 15
+title_words = "Health check."
+
+[[promote.steps]]
+name = "15"
+shown = 16
+title_words = "Verify"
+
+[[promote.steps]]
+name = "16b"
+shown = 17
+title_words = "Bookkeeping"
+
+[[promote.steps]]
+name = "16c"
+shown = 18
+title_words = "Design baseline"
+
+[[promote.steps]]
+name = "16"
+shown = 19
+title_words = "safe state"
+
+[[promote.steps]]
+name = "17"
+shown = 20
+title_words = "off-machine"
+

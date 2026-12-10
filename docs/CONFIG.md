@@ -17,6 +17,11 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `deploy.fingerprint_dirs` | list | no | `["src"]` | folders whose content fingerprints a draft build (promote step 6) |
 | `receipt.scope` | list | no | `["src", "tests"]` | folders whose diff a read receipt must cover |
 | `governance.allow_absent` | table | no | empty | paths documents may cite that correctly do not exist: `"path" = "reason"` |
+| `project.adapter` | text | no | empty (none) | the stack adapter, a folder in `plugin/adapters/` (`supabase-netlify`) |
+| `checks.source_file` | text | no | `version.file` | the file the static checks read |
+| `checks.order` | list | no | adapter, then project, then kit checks | every static check by name, in the order it runs; a name no source provides, or a check left out, stops the run |
+| `checks.project` | list of tables | no | none | the project's own check files, each `[[checks.project]] file = "tools/x.py"` defining `CHECKS = {name: function}` |
+| `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example
 
