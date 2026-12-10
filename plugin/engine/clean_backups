@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""
+clean_backups - delete apply-script backups that git can already give back.
+
+Run it from the repo root, with no arguments, on a line of its own:
+
+    tools/clean_backups
+
+Apply scripts back up into .claude/.backups/<tag>-<timestamp>/, each file at
+its own relative path (CB1, 23 Oct 2026). Before CB1 they wrote
+<file>.bak-<tag>-<timestamp> beside the original; those are cleared too. A
+backup is deleted only when, for its original:
+
+  1. the original is not an untracked file on disk;
+  2. the working tree matches HEAD;
+  3. HEAD matches main, so the change is promoted;
+  4. the backup's exact bytes are a version of that path in main's history,
+     so git can give them back.
+
+A set is deleted only when every file in it passes. Nothing tracked is ever
+deleted, nothing through a symlink, nothing outside the backup folder or the
+old-scheme names. Every run prints what it deleted, what it kept and why.
+promote.py runs it at step 20, after the push.
+
+Why a tool and not an rm line: on Oct 23 a pasted `rm <file>.bak-*` lost its
+tail and ran as `rm <file>`, deleting the tracked file. No prefix of
+`tools/clean_backups` can do that; tools/test_clean_backups.py proves it.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kitconfig import KitConfigError, project_root  # noqa: E402
+try:
+    ROOT = project_root()
+except KitConfigError as e:
+    sys.exit(f"{Path(__file__).name}: {e}")
+BACKUPS = ROOT / ".claude" / ".backups"
+OLD_NAME = re.compile(r"^(?P<orig>.+)\.bak-[^/]+$")
+PRUNE = {".git", "node_modules", ".backups"}
+JUNK = {".DS_Store"}
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), "--no-optional-locks", *args],
+                          capture_output=True, text=True)
+
+
+def rel_of(p):
+    return p.relative_to(ROOT).as_posix()
+
+
+class Cleaner:
+    def __init__(self):
+        out = git("ls-files", "-z").stdout
+        self.tracked = {t for t in out.split("\0") if t}
+        self.deleted, self.kept = [], []
+        self._history = {}
+
+    def history(self, rel):
+        """Every blob that has been `rel` on main."""
+        if rel not in self._history:
+            out = git("log", "main", "--format=", "--raw", "--no-abbrev",
+                      "--no-renames", "--", rel).stdout
+            blobs = set()
+            for line in out.splitlines():
+                parts = line.split()
+                if line.startswith(":") and len(parts) >= 4:
+                    blobs.update(parts[2:4])
+            blobs.discard("0" * 40)
+            self._history[rel] = blobs
+        return self._history[rel]
+
+    def why_keep(self, rel, backup):
+        """None when the backup of `rel` may go; otherwise the reason."""
+        if (ROOT / rel).exists() and rel not in self.tracked:
+            return f"{rel} is on disk but not tracked"
+        diff = git("diff", "HEAD", "--", rel).stdout
+        lines = [l for l in diff.splitlines()
+                 if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+        if lines:
+            return f"{rel} has uncommitted changes"
+        if git("diff", "--quiet", "main", "HEAD", "--", rel).returncode != 0:
+            return f"{rel} on this branch is not on main yet"
+        blob = git("hash-object", "--", str(backup)).stdout.strip()
+        if not blob or blob not in self.history(rel):
+            return (f"the backup of {rel} is not a version git holds on main; "
+                    "look at it before deleting it by hand")
+        return None
+
+    def guard(self, path):
+        """Last line of defence before any delete."""
+        r = rel_of(path)
+        if r in self.tracked or any(t.startswith(r + "/") for t in self.tracked):
+            raise RuntimeError(f"refusing to delete {r}: git tracks it")
+        if path.is_symlink():
+            raise RuntimeError(f"refusing to delete {r}: it is a symlink")
+
+    def sets(self):
+        if BACKUPS.is_symlink():
+            self.kept.append((rel_of(BACKUPS), "is a symlink"))
+            return
+        if not BACKUPS.is_dir():
+            return
+        for entry in sorted(BACKUPS.iterdir()):
+            label = rel_of(entry) + ("/" if entry.is_dir() else "")
+            if entry.name in JUNK:
+                continue
+            if entry.is_symlink() or not entry.is_dir():
+                self.kept.append((label, "not a backup set folder"))
+                continue
+            reasons = []
+            for dirpath, dirs, files in os.walk(entry):
+                for name in dirs + files:
+                    p = Path(dirpath) / name
+                    if p.is_symlink():
+                        reasons.append(f"holds a symlink, {rel_of(p)}")
+                for name in files:
+                    p = Path(dirpath) / name
+                    if name in JUNK or p.is_symlink():
+                        continue
+                    why = self.why_keep(p.relative_to(entry).as_posix(), p)
+                    if why:
+                        reasons.append(why)
+            if reasons:
+                self.kept.append((label, "; ".join(reasons)))
+                continue
+            if BACKUPS.resolve() not in entry.resolve().parents:
+                raise RuntimeError(f"refusing to delete {label}: outside "
+                                   f"{rel_of(BACKUPS)}")
+            self.guard(entry)
+            shutil.rmtree(entry)
+            self.deleted.append(label)
+
+    def old_scheme(self):
+        for dirpath, dirs, files in os.walk(ROOT):
+            dirs[:] = sorted(d for d in dirs if d not in PRUNE)
+            for name in sorted(files):
+                if ".bak" not in name:
+                    continue
+                p = Path(dirpath) / name
+                r = rel_of(p)
+                m = OLD_NAME.match(name)
+                if r in self.tracked:
+                    self.kept.append((r, "tracked by git; never deleted here"))
+                elif p.is_symlink():
+                    self.kept.append((r, "is a symlink"))
+                elif not m:
+                    self.kept.append((r, "not an apply-script backup name"))
+                elif git("check-ignore", "-q", "--", r).returncode != 0:
+                    self.kept.append((r, "not git-ignored"))
+                else:
+                    orig = (Path(r).parent / m.group("orig")).as_posix()
+                    why = self.why_keep(orig, p)
+                    if why:
+                        self.kept.append((r, why))
+                    else:
+                        self.guard(p)
+                        p.unlink()
+                        self.deleted.append(r)
+
+
+def main():
+    print(f"clean_backups: {ROOT}")
+    if len(sys.argv) > 1:
+        print("  takes no arguments; run it as: tools/clean_backups")
+        return 2
+    if git("rev-parse", "--is-inside-work-tree").stdout.strip() != "true":
+        print("  not a git work tree; nothing done.")
+        return 1
+    if git("rev-parse", "--verify", "-q", "main").returncode != 0:
+        print("  no main branch here, so nothing can be shown promoted; "
+              "nothing done.")
+        return 0
+    c = Cleaner()
+    try:
+        c.sets()
+        c.old_scheme()
+    except RuntimeError as e:
+        print(f"  STOPPED: {e}")
+        return 1
+    finally:
+        for d in c.deleted:
+            print(f"  deleted  {d}")
+        for k, why in c.kept:
+            print(f"  kept     {k}  - {why}")
+    if not c.deleted and not c.kept:
+        print("  No backups found.")
+    print(f"  Deleted {len(c.deleted)}, kept {len(c.kept)}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""
+restore_backup - put a file back from an apply-script backup, to HEAD's version.
+
+    tools/restore_backup
+        list the backup sets and what each file could be restored to
+
+    tools/restore_backup --why "<reason>" .claude/.backups/<set>/<path> [...]
+        restore the named files
+
+RB1 (23 Oct 2026). Allow-listed for Claude Code in .claude/settings.json, so a
+restore is not handed to the owner. Its refusals are the whole boundary. It
+refuses, before writing anything (all or nothing):
+
+  - no --why, or one under 10 characters; no file named;
+  - a path that does not lie inside .claude/.backups/<set>/, once `..` and
+    symlinks are resolved, or whose real path differs from its written one;
+  - a directory, or a file that is not there;
+  - a target git does not track, or a target that is a symlink;
+  - backup bytes that are not the target's version at HEAD.
+
+The last rule means this tool can only ever put back what HEAD already holds:
+it cannot roll a file back to an older commit or write anything new. Apply
+scripts refuse files with uncommitted edits, so their backups equal HEAD.
+
+Before changing a file it saves the current bytes to
+.claude/.backups/restore-<timestamp>/<path>, appends one JSON line to
+.claude/restore.log, and prints the CORRECTION line Claude Code must put in
+its handoff. pre_promote.py section 12 lists every restore since the last
+promote, so one left out of the handoff shows.
+"""
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kitconfig import KitConfigError, project_root  # noqa: E402
+try:
+    ROOT = project_root()
+except KitConfigError as e:
+    sys.exit(f"{Path(__file__).name}: {e}")
+BACKUPS = ROOT / ".claude" / ".backups"
+LOG = ROOT / ".claude" / "restore.log"
+MIN_WHY = 10
+
+
+def git(*args, data=None):
+    return subprocess.run(["git", "-C", str(ROOT), "--no-optional-locks", *args],
+                          capture_output=True, text=True)
+
+
+def tracked(rel):
+    return git("ls-files", "--error-unmatch", "--", rel).returncode == 0
+
+
+def head_blob(rel):
+    r = git("rev-parse", "--verify", "-q", f"HEAD:{rel}")
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def blob_of(path):
+    return git("hash-object", "--", str(path)).stdout.strip()
+
+
+def resolve(arg):
+    """(set, rel, backup path) or raise ValueError with the reason."""
+    p = Path(arg)
+    lexical = Path(os.path.normpath(p if p.is_absolute() else ROOT / p))
+    real = lexical.resolve()
+    base = BACKUPS.resolve() if BACKUPS.exists() else BACKUPS
+    if real != lexical or BACKUPS.is_symlink():
+        raise ValueError("it goes through a symlink")
+    try:
+        parts = real.relative_to(base).parts
+    except ValueError:
+        raise ValueError("it is not inside .claude/.backups/")
+    if len(parts) < 2:
+        raise ValueError("name a file inside a backup set, not a set")
+    if not real.exists():
+        raise ValueError("there is no such backup file")
+    if real.is_dir():
+        raise ValueError("it is a directory; name the files")
+    return parts[0], Path(*parts[1:]).as_posix(), real
+
+
+def check(arg):
+    """(set, rel, backup) when `arg` may be restored, else raise ValueError."""
+    sset, rel, backup = resolve(arg)
+    if not tracked(rel):
+        raise ValueError(f"{rel} is not tracked by git")
+    if (ROOT / rel).is_symlink():
+        raise ValueError(f"{rel} is a symlink")
+    want = head_blob(rel)
+    if want is None:
+        raise ValueError(f"{rel} is not in HEAD")
+    if blob_of(backup) != want:
+        raise ValueError(f"the backup is not {rel} as HEAD holds it; this "
+                         "tool only restores HEAD's version")
+    return sset, rel, backup
+
+
+def listing():
+    print(f"restore_backup: {ROOT}")
+    if not BACKUPS.is_dir():
+        print("  No backups.")
+        return 0
+    sets = sorted(d for d in BACKUPS.iterdir() if d.is_dir() and not d.is_symlink())
+    if not sets:
+        print("  No backups.")
+    for s in sets:
+        print(f"  {s.relative_to(ROOT).as_posix()}/")
+        for f in sorted(p for p in s.rglob("*") if p.is_file() and p.name != ".DS_Store"):
+            rel = f.relative_to(s).as_posix()
+            if f.is_symlink():
+                state = "a symlink (refused)"
+            elif not tracked(rel):
+                state = "not tracked (refused)"
+            elif blob_of(f) == head_blob(rel):
+                state = "= HEAD (restorable)"
+            else:
+                state = "differs from HEAD (refused)"
+            print(f"    {rel}  {state}")
+    return 0
+
+
+def main():
+    if len(sys.argv) == 1:
+        return listing()
+    ap = argparse.ArgumentParser(prog="tools/restore_backup", allow_abbrev=False)
+    ap.add_argument("--why", required=True,
+                    help="why the restore is needed; goes into the log and the CORRECTION line")
+    ap.add_argument("files", nargs="*")
+    a = ap.parse_args()
+    print(f"restore_backup: {ROOT}")
+    problems = []
+    if len(a.why.strip()) < MIN_WHY:
+        problems.append(f"--why must say why, in at least {MIN_WHY} characters")
+    if not a.files:
+        problems.append("name at least one backup file")
+    ok = []
+    for f in a.files:
+        try:
+            ok.append(check(f))
+        except ValueError as e:
+            problems.append(f"{f}: {e}")
+    rels = [r for _, r, _ in ok]
+    if len(set(rels)) != len(rels):
+        problems.append("the same file is named twice")
+    if problems:
+        for p in problems:
+            print(f"  REFUSED  {p}")
+        print("  Nothing restored.")
+        return 2
+
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    undo = BACKUPS / f"restore-{stamp}"
+    changed, same, written = [], [], []
+    try:
+        for sset, rel, backup in ok:
+            target = ROOT / rel
+            data = backup.read_bytes()
+            if target.exists() and target.read_bytes() == data:
+                same.append(rel)
+                continue
+            if target.exists():
+                keep = undo / rel
+                keep.parent.mkdir(parents=True, exist_ok=True)
+                keep.write_bytes(target.read_bytes())
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+            existed = target.exists()
+            written.append((rel, existed))
+            target.write_bytes(data)
+            if not existed and git("ls-files", "-s", "--", rel).stdout.startswith("100755"):
+                target.chmod(0o755)
+            changed.append((sset, rel))
+    except OSError as e:
+        for rel, existed in written:
+            if existed:
+                (ROOT / rel).write_bytes((undo / rel).read_bytes())
+            elif (ROOT / rel).exists():
+                (ROOT / rel).unlink()
+        print(f"  STOPPED: {e}. The files already written were put back.")
+        return 1
+
+    for rel in same:
+        print(f"  identical  {rel}  (already HEAD's version; not written)")
+    for sset, rel in changed:
+        print(f"  restored   {rel}  from .claude/.backups/{sset}/")
+    sets = sorted({s for s, _ in changed})
+    entry = {"time": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+             "epoch": int(time.time()), "sets": sets,
+             "files": [r for _, r in changed], "identical": same,
+             "why": a.why.strip(),
+             "undo": undo.relative_to(ROOT).as_posix() if changed else None}
+    with LOG.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+    if not changed:
+        print("  Nothing restored: every file already matched HEAD. Logged.")
+        return 0
+    print(f"  Undo copy: {entry['undo']}/   Logged: .claude/restore.log")
+    print("\n  Put this in the handoff's Corrections and fill in the last two fields:")
+    print(f"  CORRECTION: {entry['why']} | restored {', '.join(entry['files'])} "
+          f"from {', '.join('.claude/.backups/' + s + '/' for s in sets)} with "
+          f"tools/restore_backup (undo copy: {entry['undo']}/) | "
+          "<why it matters, in the owner's terms> | "
+          "LESSON: <none | existing: the lesson | proposed: \"the line\">")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
