@@ -1,6 +1,6 @@
 # sdlc.toml
 
-Each project has one `sdlc.toml` at its root. Copier writes the first one from the answers to its questions; after that the file is the project's, and comments are welcome. The engine reads it through `plugin/engine/kitconfig.py`.
+Each project has one `sdlc.toml` at its root. A command (`deploy.*_cmd`, `tests.run_cmd`) is written as you would type it; one that starts with `python3` runs on the interpreter running the engine. Copier writes the first one from the answers to its questions; after that the file is the project's, and comments are welcome. The engine reads it through `plugin/engine/kitconfig.py`.
 
 The engine stops, naming the key, when a required key is missing, a value has the wrong type, or a key is not in this list (so a typo cannot pass silently). `tests/test_kitconfig.py` fails if this list and `kitconfig.SCHEMA` disagree.
 
@@ -32,6 +32,13 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `report.design_baseline` | text | no | empty (section 6 skipped) | state report section 6: the design baseline JSON |
 | `report.design_checker` | text | no | empty | state report section 6: the design checker whose `BLOCKING` set it reads |
 | `report.write_capable` | list | no | none | state report section 13: allow-listed tools that write files, so their code is a permission boundary |
+| `deploy.draft_cmd` | text | no | empty | builds and deploys a staging draft; promote names it in its fix-it messages |
+| `deploy.prod_cmd` | text | no | empty (step 13 stops, naming the key) | deploys production |
+| `deploy.health_cmd` | text | no | empty (stops, naming the key) | the health check run before and after the deploy |
+| `deploy.production_url` | text | no | `production` | where the real user works, named in the verify step |
+| `tests.run_cmd` | text | no | `run_tests.py staging` | runs the full staging suite; promote appends the draft URL |
+| `migrations.dir` | text | no | `migrations` | the database migrations folder |
+| `migrations.run_where` | text | no | `the production database` | where a migration is run on production, as promote says it |
 | `promote.steps` | list of tables | yes | | the steps promote.py walks, each `[[promote.steps]]` with `name`, `shown` (the DEPLOY_CHECKLIST.md number it prints) and `title_words` (words that checklist step's title must hold) |
 
 ## Example

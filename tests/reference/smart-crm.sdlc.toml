@@ -21,6 +21,17 @@ shipped_anchor = "` |\n\n**P1 is complete.**"
 
 [deploy]
 fingerprint_dirs = ["src"]
+draft_cmd = "python3 build.py --deploy-draft"
+prod_cmd = "python3 build.py --deploy"
+health_cmd = "python3 tools/health_check.py"
+production_url = "smart-crm.example"
+
+[tests]
+run_cmd = "python3 run_tests.py staging"
+
+[migrations]
+dir = "supabase/migrations"
+run_where = "the production Supabase SQL editor"
 
 [receipt]
 scope = ["src", "tests"]
