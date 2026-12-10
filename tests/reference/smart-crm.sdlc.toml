@@ -46,6 +46,48 @@ order = ["no-env-in-source", "status-lookups", "entity-nouns", "undeclared-props
 [[checks.project]]
 file = "tools/smart_crm_checks.py"   # tests/reference/smart_crm_checks.py, placed by P2
 
+[report]
+design_baseline = "docs/.design-baseline.json"
+design_checker = "tools/check_design_system.py"
+# Allow-listed tools that write files (RS1); P2 updates these paths with the engine's pin.
+write_capable = ["tools/restore_backup", "tools/clean_backups", "tools/sync_backlog.py"]
+
+# The seeded contradictions from pre_promote.py at 2f6513e (durable home: the
+# A3 facts block in CLAUDE.md). probe: when it matches, the code has changed;
+# forbid: the text the doc must then no longer hold.
+
+[[report.contradictions]]
+probe_file = "src/app.jsx"
+probe_pattern = "<main className=\"auth-screen\""
+doc = "tests/RUBRICS.md"
+forbid = "Main landmark on the login screen"
+why = "RD3a added the landmark to both auth views; the doc still lists its absence under 'Still open'"
+cite = "tests/RUBRICS.md vs src/app.jsx:1080,1208"
+
+[[report.contradictions]]
+probe_file = "src/styles.css"
+probe_pattern = "\\.search-wrap input:focus-visible"
+doc = "docs/BACKLOG.md"
+forbid = "tabbing the accounts screen produces no visible focus at all"
+why = "RD3a restored the focus ring on all four controls"
+cite = "docs/BACKLOG.md:314 vs src/styles.css (RD3a)"
+
+[[report.contradictions]]
+probe_file = "docs/archive/RD11-FINDINGS-2026-10-02.md"
+probe_pattern = "x=418"
+doc = "tests/e2e/helpers.js"
+forbid = "view and always in the viewport"
+why = "RD11 measured the +Add button at x=418 on a 375px viewport and x=475 on 430px, so the comment is false at both widths the suite runs; toBeVisible() only wants a non-empty box and click() auto-scrolls, which is why no test contradicted it"
+cite = "tests/e2e/helpers.js:33 vs RD11-FINDINGS:67-70,93-96"
+
+[[report.contradictions]]
+probe_file = "src/app.jsx"
+probe_pattern = "const _layerStack = \\[\\]"
+doc = "tests/RUBRICS.md"
+forbid = "the answer is no.** No modal in this"
+why = "RD3b routes Escape for every overlay through the layer stack; the doc must not say again that no modal closes on Escape"
+cite = "tests/RUBRICS.md 'Still open' vs src/app.jsx (RD3b cab98c4)"
+
 # promote.py's steps: its call-site names, the DEPLOY_CHECKLIST.md numbers it
 # prints (was SHOWN in promote.py) and the title words check 10 matched.
 [[promote.steps]]
