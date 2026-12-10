@@ -1,0 +1,70 @@
+Smart CRM - pre-promote state report
+==================================================
+Reports only. Exit code is always 0. Nothing here gates a deploy.
+
+1. Position
+-----------
+  branch: dev
+  dev is ahead of main by 1 commit(s)
+
+3. Backlog index (step 9)
+-------------------------
+
+4. References to files git does not track
+-----------------------------------------
+  FLAG  docs/plans/ticket-CH0108-TOOL-2612100934-plan.md is untracked and not ignored - commit it or ignore it
+          required by: DEPLOY_CHECKLIST.md step 11 - 'stage by path' means a file you forget is simply never staged, and nothing reports it
+  FLAG  sdlc.toml is untracked and not ignored - commit it or ignore it
+          required by: DEPLOY_CHECKLIST.md step 11 - 'stage by path' means a file you forget is simply never staged, and nothing reports it
+
+5. Documents asserting a state the code has changed
+---------------------------------------------------
+
+6. Design baseline
+------------------
+  BLOCKING = ['focus', 'important', 'inline-palette', 'state', 'var-fallback']
+  recorded: raw-hex=45, var-fallback=0, type-scale=11, radius=18, spacing=73, focus=0, important=0, state=0, inline-palette=0
+
+7. Transient files still on disk
+--------------------------------
+
+8. Version string
+-----------------
+  src/app.jsx: ['2.9.4']
+  build.py:    ['2.9.4']
+
+9. Last E2E run
+---------------
+  ran against: https://000000000000000000000000--smart-crm-example.netlify.app
+  expected=533 unexpected=0 flaky=4 skipped=91
+
+10. Read receipt
+----------------
+  nothing uncommitted under src/ or tests/; no receipt needed
+
+11. Migrations written, not yet run
+-----------------------------------
+
+12. Restores since the last promote
+-----------------------------------
+
+13. Claude Code permissions
+---------------------------
+
+14. Inbox
+---------
+
+==================================================
+  2 finding(s). None of them blocks anything.
+  Each line above names the document that requires it, so the
+  decision to fix or to defer is yours and is recorded.
+
+  Not covered here, and not coverable by a tool:
+    - step 6, the manual click-through. Every production crash so
+      far has been a render error that only shows on the screen.
+    - step 16, the real user doing the real action.
+    - modal focus on a real phone: the iPhone project emulates
+      Safari's tap-does-not-focus rule, it does not run it.
+    - whether a claim in this report is true. It was produced by
+      the same party making the claim (SDLC.md, on evidence).
+FINDINGS_JSON [{"section": "4", "msg": "docs/plans/ticket-CH0108-TOOL-2612100934-plan.md is untracked and not ignored - commit it or ignore it", "items": []}, {"section": "4", "msg": "sdlc.toml is untracked and not ignored - commit it or ignore it", "items": []}]

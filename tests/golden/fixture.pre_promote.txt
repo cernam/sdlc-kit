@@ -1,0 +1,72 @@
+Demo - pre-promote state report
+==================================================
+Reports only. Exit code is always 0. Nothing here gates a deploy.
+
+1. Position
+-----------
+  branch: dev
+  ok    dev and main in sync
+
+3. Backlog index (step 9)
+-------------------------
+  ok    no [backlog] tool in sdlc.toml; backlog checks skipped
+
+4. References to files git does not track
+-----------------------------------------
+  ok    every path named in a governed document is tracked, or exempt (0 ALLOW_ABSENT entries honoured)
+  ok    no undecided files in the tree
+
+5. Documents asserting a state the code has changed
+---------------------------------------------------
+  ok    0 seeded contradiction(s), none present
+
+6. Design baseline
+------------------
+  ok    no design baseline in sdlc.toml
+
+7. Transient files still on disk
+--------------------------------
+  ok    no apply scripts, backups or backup sets outside docs/plans/
+
+8. Version string
+-----------------
+  app/version.js: ['0.1.0']
+  ok    v0.1.0
+
+9. Last E2E run
+---------------
+  no results.json - the suite has not run since the last wipe
+    (Playwright clears tests/test-results/ at the start of every run)
+
+10. Read receipt
+----------------
+  nothing uncommitted under app/ or tests/; no receipt needed
+
+11. Migrations written, not yet run
+-----------------------------------
+  ok    no migration waiting to be run
+
+12. Restores since the last promote
+-----------------------------------
+  ok    no restore log
+
+13. Claude Code permissions
+---------------------------
+  ok    no change to Claude Code's permissions since main
+
+14. Inbox
+---------
+  ok    no docs/BACKLOG.md; no Inbox to triage
+
+==================================================
+  No findings.
+
+  Not covered here, and not coverable by a tool:
+    - step 6, the manual click-through. Every production crash so
+      far has been a render error that only shows on the screen.
+    - step 16, the real user doing the real action.
+    - modal focus on a real phone: the iPhone project emulates
+      Safari's tap-does-not-focus rule, it does not run it.
+    - whether a claim in this report is true. It was produced by
+      the same party making the claim (SDLC.md, on evidence).
+[exit 0]
