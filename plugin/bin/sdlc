@@ -1,0 +1,38 @@
+#!/bin/sh
+# sdlc - the kit's runner (CH0115-TOOL-2612102100, sdlc-kit #21).
+#
+#     <kit>/plugin/bin/sdlc <command> [args]      e.g. .sdlc-kit/plugin/bin/sdlc pre_promote --quiet
+#
+# Runs an engine or adapter command on the kit's own Python (uv, 3.12), so a
+# project never names the kit's file layout. `sdlc` alone lists the commands.
+#
+# The project: when this kit is a project's submodule, that project, whatever
+# CLAUDE_PROJECT_DIR or the current folder says, so a dry-run copy's kit only
+# ever acts on that copy. Otherwise kitconfig's rule ($CLAUDE_PROJECT_DIR, else
+# the current folder's repo). POSIX sh: macOS /bin/sh and dash both run it.
+set -u
+here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
+kit=$(cd "$here/../.." && pwd -P) || exit 1
+
+uv=$(command -v uv 2>/dev/null || true)
+if [ -z "$uv" ]; then
+    # hooks may run with a PATH that lacks uv
+    for c in /opt/homebrew/bin/uv "$HOME/.local/bin/uv"; do
+        if [ -x "$c" ]; then uv=$c; break; fi
+    done
+fi
+if [ -z "$uv" ]; then
+    echo "sdlc: uv not found: brew install uv" >&2
+    exit 127
+fi
+
+project=$(git -C "$kit" rev-parse --show-superproject-working-tree 2>/dev/null || true)
+if [ -n "$project" ]; then
+    CLAUDE_PROJECT_DIR=$project
+    export CLAUDE_PROJECT_DIR
+fi
+PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE
+
+# --no-config: a stray uv.toml or user config cannot change how the kit runs (sdlc-kit #27)
+exec "$uv" run --no-project --no-config --python 3.12 python "$kit/plugin/engine/dispatch.py" "$@"

@@ -407,7 +407,8 @@ def check_leftovers():
     found = []
     for dirpath, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs
-                   if d not in (".git", "node_modules", "dist", ".claude")]
+                   if d not in (".git", "node_modules", "dist", ".claude")
+                   and not kitconfig.other_repo(os.path.join(dirpath, d))]  # sdlc-kit #28
         for f in files:
             rel = os.path.relpath(os.path.join(dirpath, f), ROOT)
             if re.match(r"apply_.*\.py$", f) and not rel.startswith("docs/plans"):
@@ -664,6 +665,21 @@ def check_permissions():
         if any(tool in e for e in allow) and git("diff", base, "--", tool):
             note(f"{tool} differs from {base}: an allow-listed tool that writes "
                  "files, so its code is the permission boundary", cite)
+            flagged = True
+    # sdlc-kit #27: when the kit is pinned inside the project, moving the pin
+    # changes the code of every allow-listed tool that runs it, and a diff of
+    # the tool's own path cannot show that. The code that runs is the kit's
+    # checked-out commit, so that is compared with base's gitlink.
+    kit = os.path.dirname(os.path.dirname(HERE))
+    rel = os.path.relpath(kit, ROOT).replace(os.sep, "/")
+    pinned = (not rel.startswith("..") and rel != "."
+              and git("ls-files", "-s", "--", rel).startswith("160000"))
+    if pinned and any(tool in e for tool in WRITE_CAPABLE for e in allow):
+        old_pin = (git("ls-tree", base, "--", rel).split() or ["", "", ""])[2]
+        new_pin = git("-C", rel, "rev-parse", "HEAD")
+        if old_pin != new_pin:
+            note(f"{rel} moved from {old_pin[:7] or 'nothing'} to {new_pin[:7]} since {base}: "
+                 "it holds the code of allow-listed tools that write files", cite)
             flagged = True
     if not flagged:
         ok(f"no change to Claude Code's permissions since {base}")

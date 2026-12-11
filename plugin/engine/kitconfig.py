@@ -143,6 +143,14 @@ def project_root(cwd=None, env=None):
     return Path(r.stdout.strip()).resolve()
 
 
+def other_repo(dirpath):
+    """True when the folder holds a `.git` file: a submodule or worktree
+    checkout, another repo's files (a project's pinned .sdlc-kit among them).
+    A folder walk skips it, so the kit never reads its own copy as the
+    project's (sdlc-kit #28). A `.git` folder, a nested clone, is not skipped."""
+    return os.path.isfile(os.path.join(dirpath, ".git"))
+
+
 def _flatten(table, prefix=""):
     """{'project': {'name': 'x'}} -> {'project.name': 'x'}. A table whose key
     is declared in SCHEMA as a dict stays whole."""

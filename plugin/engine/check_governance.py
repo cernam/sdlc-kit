@@ -151,7 +151,8 @@ def md_files():
     for base, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in
                    (".git", "node_modules", "__pycache__",
-                    ".backups")]  # CB1: backup copies, never governance
+                    ".backups")  # CB1: backup copies, never governance
+                   and not kitconfig.other_repo(os.path.join(base, d))]  # sdlc-kit #28
         for f in files:
             if not f.endswith(".md") or ".bak" in f:
                 continue
