@@ -36,6 +36,10 @@ version_file:
   type: str
   help: The app source file that holds the release line
   default: src/app.jsx
+kit_runner:
+  type: str
+  default: ".sdlc-kit/plugin/bin/sdlc"
+  when: false
 start_version:
   type: str
   default: "0.1.0"

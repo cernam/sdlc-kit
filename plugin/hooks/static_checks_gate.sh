@@ -2,7 +2,7 @@
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
-out="$(uv run --no-project --python 3.12 python "$KIT/engine/static_checks.py" 2>&1)"
+out="$("$KIT/bin/sdlc" static_checks 2>&1)"   # the kit's runner (sdlc-kit #21, #27)
 rc=$?
 ts="$(date '+%Y-%m-%d %H:%M:%S')"
 if [ "$rc" -ne 0 ]; then

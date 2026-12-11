@@ -60,7 +60,8 @@ def undefined(src, filename="<file>"):
 def main():
     files = sys.argv[1:]
     if not files:
-        print("  usage: python3 tools/check_names.py <file.py> [...]")
+        from kitconfig import command  # sdlc-kit #21: the command as the project types it
+        print(f"  usage: {command('check_names')} <file.py> [...]")
         return 2
     rc = 0
     for f in files:

@@ -50,6 +50,13 @@ try:
 except kitconfig.KitConfigError as e:
     sys.exit(f"promote.py: {e}")
 ROOT = str(CFG.root)
+
+
+def kit_cmd(name):
+    """A kit command as the project types it (sdlc-kit #21)."""
+    return kitconfig.command(name, CFG)
+
+
 BACKLOG = CFG["backlog.file"]
 BACKLOG_TOOL = CFG["backlog.tool"]
 TESTS = CFG["tests.dir"]
@@ -152,7 +159,7 @@ def done(n, why):
 def stop(msg, n=None):
     where = f" at step {shown(n)}" if n else ""
     print(f"\n{'!' * 70}\n  STOPPED{where}: {msg}")
-    print("  Nothing after this ran. Fix it, then run `python3 promote.py`")
+    print(f"  Nothing after this ran. Fix it, then run `{kit_cmd('promote')}`")
     print(f"  again; completed steps are detected and skipped.\n{'!' * 70}")
     sys.exit(1)
 
@@ -423,8 +430,8 @@ def step9b():
     if hard:
         print(f"\n  {hard[0]}")
         stop("the read receipt fails. Fix .receipts/<ticket>.md (or the code it "
-             "misquotes), run `python3 tools/check_receipt.py <ticket>`, then "
-             "`python3 promote.py` again.", "9b")
+             f"misquotes), run `{kit_cmd('check_receipt')} <ticket>`, then "
+             f"`{kit_cmd('promote')}` again.", "9b")
     # PR5: with a handoff file still true of the tree, a FLAG the apply script
     # expected passes without a question and any other FLAG stops.
     # CH0003: a FLAG in a REVIEW section is never passed on the handoff's word;
@@ -452,7 +459,7 @@ def step9b():
         if unexpected:
             stop(f"{len(unexpected)} finding(s) the apply script did not expect, "
                  "marked UNEXPECTED above. Fix them on dev, or run "
-                 "`python3 promote.py --no-handoff` to judge them yourself.", "9b")
+                 f"`{kit_cmd('promote')} --no-handoff` to judge them yourself.", "9b")
         if review:
             return review_question(review, late)
         print(f"  {len(keys)} finding(s), all expected; no question."
@@ -464,7 +471,7 @@ def step9b():
     if others:
         print(f"\n  {len(others)} other finding(s) above. Fix them on dev now and they ride in this commit.")
         if not yes("  Continue to the commit anyway?"):
-            stop("fix the flagged items, then run `python3 promote.py` again.", "9b")
+            stop(f"fix the flagged items, then run `{kit_cmd('promote')}` again.", "9b")
     elif not review:
         print("  No findings.")
     return approved
@@ -975,7 +982,7 @@ def step17():
     rc, _ = run([PY, os.path.join(HERE, "clean_backups")])
     if rc:
         print("  clean_backups did not finish (output above). Nothing is lost; "
-              "run it again on its own line: tools/clean_backups")
+              f"run it again on its own line: {kit_cmd('clean_backups')}")
     clear_scratch()
     run([PY, os.path.join(HERE, "pre_promote.py"), "--quiet"])
 

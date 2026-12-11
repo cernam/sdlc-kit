@@ -11,14 +11,13 @@
       "Bash(python3 *build.py --deploy *)",
       "Read(/env.local.json)",
       "Read(/tests/.env)",
-      "Bash(python3 promote.py*)",
-      "Bash(python3 */promote.py*)"
+      "Bash(.sdlc-kit/plugin/bin/sdlc promote*)",
+      "Bash(*/.sdlc-kit/plugin/bin/sdlc promote*)"
     ],
     "ask": [
       "Edit(/tools/**)",
       "Edit(/build.py)",
-      "Edit(/run_tests.py)",
-      "Edit(/pre_promote.py)",
+      "Edit(/.sdlc-kit/**)",
       "Edit(/githooks/**)",
       "Edit(/.claude/**)",
       "Edit(/netlify.toml)",
@@ -35,17 +34,17 @@
     "allow": [
       "Bash(python3 build.py)",
       "Bash(python3 build.py --deploy-draft *)",
-      "Bash(python3 run_tests.py staging *)",
-      "Bash(python3 pre_promote.py *)",
-      "Bash(python3 tools/static_checks.py *)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc run_tests staging *)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc pre_promote *)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc static_checks *)",
       "Bash(python3 tools/check_design_system.py)",
-      "Bash(python3 tools/check_governance.py)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc check_governance)",
       "Bash(python3 tools/sync_backlog.py)",
       "Bash(python3 tools/sync_backlog.py --next-id *)",
-      "Bash(python3 tools/check_receipt.py *)",
-      "Bash(python3 tools/health_check.py)",
-      "Bash(tools/restore_backup)",
-      "Bash(tools/restore_backup *)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc check_receipt *)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc health_check)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc restore_backup)",
+      "Bash(.sdlc-kit/plugin/bin/sdlc restore_backup *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)"
@@ -57,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/pre_promote.py\" --quiet",
+            "command": "\"$CLAUDE_PROJECT_DIR/.sdlc-kit/plugin/bin/sdlc\" pre_promote --quiet",
             "timeout": 60
           },
           {

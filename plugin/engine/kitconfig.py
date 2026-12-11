@@ -49,6 +49,9 @@ SCHEMA = {
                              default=lambda v: f"~/Workspace/{v['project.repo_folder']}"),
     "project.scratch": Key(str, "the one scratch folder for dry runs, cleared each loop",
                            default=lambda v: f"~/{v['project.repo_folder']}-scratch"),
+    "project.commands": Key(dict, "how the project types a kit command, by name; a name left out is the kit's runner",
+                            default={}, check=lambda v: next((f"{k} must be a non-empty text" for k, c in v.items()
+                                                              if not isinstance(c, str) or not c.strip()), None)),
     "version.file": Key(str, "the file that holds the release line, relative to the project root",
                         required=True),
     "version.release_line": Key(str, "regex matching the release line in version.file (ship.py bumps it)",
@@ -149,6 +152,31 @@ def other_repo(dirpath):
     A folder walk skips it, so the kit never reads its own copy as the
     project's (sdlc-kit #28). A `.git` folder, a nested clone, is not skipped."""
     return os.path.isfile(os.path.join(dirpath, ".git"))
+
+
+def runner(root=None):
+    """The kit's runner, plugin/bin/sdlc: relative to the project when the kit
+    sits inside it (`.sdlc-kit/plugin/bin/sdlc`), else its full path."""
+    run = Path(__file__).resolve().parent.parent / "bin" / "sdlc"
+    if root is not None:
+        try:
+            return run.relative_to(Path(root).resolve()).as_posix()
+        except ValueError:
+            pass
+    return str(run)
+
+
+def command(name, cfg=None):
+    """How the project types the kit's command `name` (sdlc-kit #21): its
+    sdlc.toml [project.commands] entry when it has one, else the runner and
+    the name. Every message that tells the reader to run a kit command prints
+    this, so the message and the project's documents name the same command."""
+    if cfg is None:
+        try:
+            cfg = load()
+        except KitConfigError:
+            return f"{runner()} {name}"
+    return cfg["project.commands"].get(name) or f"{runner(cfg.root)} {name}"
 
 
 def _flatten(table, prefix=""):

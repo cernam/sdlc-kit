@@ -17,11 +17,11 @@ also_in = ["build.py"]           # build.py's header carries the same version st
 fingerprint_dirs = ["src"]
 draft_cmd = "python3 build.py --deploy-draft"
 prod_cmd = "python3 build.py --deploy"
-health_cmd = "python3 tools/health_check.py"   # P2 sets the engine's path
+health_cmd = "{{ kit_runner }} health_check"   # the kit's runner (sdlc-kit #21)
 production_url = "{{ production_url }}"
 
 [tests]
-run_cmd = "python3 run_tests.py staging"   # P2 sets the engine's path
+run_cmd = "{{ kit_runner }} run_tests staging"   # the kit's runner (sdlc-kit #21)
 
 [migrations]
 dir = "supabase/migrations"

@@ -12,6 +12,7 @@ The engine stops, naming the key, when a required key is missing, a value has th
 | `project.repo_folder` | text | yes | | the project's folder name, as cloned |
 | `project.workspace` | text | no | `~/Workspace/<repo_folder>` | where the project lives on the owner's Mac |
 | `project.scratch` | text | no | `~/<repo_folder>-scratch` | the one scratch folder for dry runs, cleared each loop |
+| `project.commands` | table | no | empty: every command through the kit's runner | how the project types a kit command, `name = "command"` (`ship = "python3 tools/ship.py"`); messages that tell you to run a kit command print it. A name left out prints `.sdlc-kit/plugin/bin/sdlc <name>` |
 | `version.file` | text | yes | | the file that holds the release line, relative to the project root |
 | `version.release_line` | text (regex) | yes | | matches the release line in `version.file` (ship.py bumps it) |
 | `deploy.fingerprint_dirs` | list | no | `["src"]` | folders whose content fingerprints a draft build (promote step 6) |

@@ -123,7 +123,7 @@ def parse(diff):
 
 def main():
     if len(sys.argv) != 2 or not TICKET.match(sys.argv[1]):
-        print("usage: python3 tools/check_receipt.py <ticket>   "
+        print(f"usage: {kitconfig.command('check_receipt', _CFG)} <ticket>   "
               "(letters, digits, - and _ only)")
         return 2
     ticket = sys.argv[1]

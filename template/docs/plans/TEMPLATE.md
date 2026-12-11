@@ -21,8 +21,8 @@ quoted. Point at ARCHITECTURE.md and docs/decisions/ instead of re-arguing them.
 - [ ] 1. <Owner> approves this plan (and the coaching, if the coach runs).
 - [ ] 2. <the first step>
 - [ ] 3. Review: <how the work is checked against its sources>
-- [ ] 4. `python3 tools/ship.py <ID>`
-- [ ] 5. `python3 promote.py`
+- [ ] 4. `.sdlc-kit/plugin/bin/sdlc ship <ID>`
+- [ ] 5. `.sdlc-kit/plugin/bin/sdlc promote`
 
 ### Risks
 

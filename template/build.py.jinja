@@ -35,11 +35,11 @@ import urllib.request
 
 def run_static_checks():
     """Run static checks; return True if they pass (or are skipped)."""
-    checks = os.path.join(ROOT, "tools", "static_checks.py")
-    if not os.path.exists(checks):
-        print("  (no static_checks.py found, skipping)")
-        return True
-    result = subprocess.run([sys.executable, checks], cwd=ROOT)
+    run = os.path.join(ROOT, ".sdlc-kit", "plugin", "bin", "sdlc")   # the kit's runner (sdlc-kit #21)
+    if not os.path.exists(run):
+        print(f"  {run} not found: is the kit's submodule checked out? A gate that cannot run fails.")
+        return False
+    result = subprocess.run([run, "static_checks"], cwd=ROOT)
     return result.returncode == 0
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -173,9 +173,16 @@ def record_draft(url):
     for promote.py step 6. In the repo root, ignored by git, and not in dist/,
     which Netlify publishes. Written before the suite runs: Playwright empties
     tests/test-results/ at the start of every run."""
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    from src_fingerprint import fingerprint
-    rec = {"url": url, "src_fingerprint": fingerprint(ROOT),
+    # sdlc-kit #22: the fingerprint comes from the kit's runner, on the kit's own
+    # Python, so build.py imports nothing from the kit and runs on any python3.
+    run = os.path.join(ROOT, ".sdlc-kit", "plugin", "bin", "sdlc")
+    r = subprocess.run([run, "src_fingerprint"], cwd=ROOT, capture_output=True, text=True)
+    fp = r.stdout.strip()
+    if r.returncode or not re.fullmatch(r"[0-9a-f]{64}", fp):
+        print(f"\n✗ The draft is deployed but not recorded: {run} src_fingerprint failed: "
+              f"{(r.stderr or r.stdout).strip()[-400:]}")
+        sys.exit(1)
+    rec = {"url": url, "src_fingerprint": fp,
            "written": time.strftime("%Y-%m-%dT%H:%M:%S")}
     with open(os.path.join(ROOT, ".last_draft.json"), "w", encoding="utf-8") as f:
         json.dump(rec, f, indent=2)
@@ -335,12 +342,12 @@ def run_e2e(url):
     The gate lives HERE and not on the production deploy on purpose: a draft
     serves nobody, so a red suite costs nothing; production must never be held
     by anything that could stand between the user and a fix."""
-    runner = os.path.join(ROOT, "run_tests.py")
-    if not os.path.exists(runner):
-        print("  (run_tests.py not found - suite skipped)")
-        return True
+    run = os.path.join(ROOT, ".sdlc-kit", "plugin", "bin", "sdlc")   # the kit's runner (sdlc-kit #21)
+    if not os.path.exists(run):
+        print(f"  {run} not found: is the kit's submodule checked out? The suite did not run.")
+        return False
     print(f"\n→ E2E suite against the draft:\n    {url}")
-    result = subprocess.run([sys.executable, runner, "staging", url], cwd=ROOT)
+    result = subprocess.run([run, "run_tests", "staging", url], cwd=ROOT)
     if result.returncode == 0:
         return True
     print("\n✗ E2E FAILED. The draft is still up and can be opened:")
@@ -386,7 +393,7 @@ def main():
             # defect this exists to remove.
             print("\n✗ Could not read the draft URL from the netlify output,")
             print("  so the E2E suite did not run. Run it by hand:")
-            print("    python3 run_tests.py staging <draft-url>")
+            print("    {{ kit_runner }} run_tests staging <draft-url>")
             sys.exit(1)
         elif not run_e2e(url):
             sys.exit(1)

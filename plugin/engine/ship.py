@@ -223,7 +223,7 @@ def parse_args(argv):
         else:
             fail(f"not a ticket ID: {a!r} (TYPE0000-AREA-YYMMDDhhmm)")
     if not ids:
-        fail("usage: python3 tools/ship.py <LEAD_ID> [CO_ID ...] [--version X.Y.Z | --no-version]")
+        fail(f"usage: {kitconfig.command('ship', CFG)} <LEAD_ID> [CO_ID ...] [--version X.Y.Z | --no-version]")
     if len(set(ids)) != len(ids):
         fail("an ID is given twice.")
     if version and no_version:
@@ -506,12 +506,12 @@ def main(argv=None):
 
     handoff_files = sorted(set(files) | set(paths))
     finish(lead, handoff_files, subject, before, undo, followups, plan)
-    print("\nApplied. Nothing is committed. NEXT: python3 promote.py")
+    print(f"\nApplied. Nothing is committed. NEXT: {kitconfig.command('promote', CFG)}")
     print("  Step 11 shows the files and the message from the handoff: one Enter.")
     print(f"  Step 17 fills the hash for {', '.join(ids)}"
           + (f" and files {len(followups)} follow-up(s)." if followups else "; no follow-ups declared."))
     print("\nCLEANUP: promote.py runs it at step 20. By hand, after the promote, as a line of its own:")
-    print("  tools/clean_backups")
+    print(f"  {kitconfig.command('clean_backups', CFG)}")
 
 
 def finish(ticket, files, message, before, undo, followups, plan):

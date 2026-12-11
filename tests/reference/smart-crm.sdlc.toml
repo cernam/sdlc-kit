@@ -193,3 +193,18 @@ name = "17"
 shown = 20
 title_words = "off-machine"
 
+[project.commands]
+# CH0115: the commands as Smart CRM types them today; they leave with CH0111.
+pre_promote = "python3 pre_promote.py"
+promote = "python3 promote.py"
+run_tests = "python3 run_tests.py"
+ship = "python3 tools/ship.py"
+static_checks = "python3 tools/static_checks.py"
+check_governance = "python3 tools/check_governance.py"
+check_names = "python3 tools/check_names.py"
+check_receipt = "python3 tools/check_receipt.py"
+clean_backups = "tools/clean_backups"
+restore_backup = "tools/restore_backup"
+health_check = "python3 tools/health_check.py"
+check_staging_guards = "python3 tools/check_staging_guards.py"
+src_fingerprint = "python3 tools/src_fingerprint.py"

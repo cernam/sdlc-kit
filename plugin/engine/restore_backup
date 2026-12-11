@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kitconfig import KitConfigError, project_root  # noqa: E402
+from kitconfig import KitConfigError, command, project_root  # noqa: E402
 try:
     ROOT = project_root()
 except KitConfigError as e:
@@ -131,7 +131,7 @@ def listing():
 def main():
     if len(sys.argv) == 1:
         return listing()
-    ap = argparse.ArgumentParser(prog="tools/restore_backup", allow_abbrev=False)
+    ap = argparse.ArgumentParser(prog=command("restore_backup"), allow_abbrev=False)
     ap.add_argument("--why", required=True,
                     help="why the restore is needed; goes into the log and the CORRECTION line")
     ap.add_argument("files", nargs="*")
@@ -207,7 +207,7 @@ def main():
     print("\n  Put this in the handoff's Corrections and fill in the last two fields:")
     print(f"  CORRECTION: {entry['why']} | restored {', '.join(entry['files'])} "
           f"from {', '.join('.claude/.backups/' + s + '/' for s in sets)} with "
-          f"tools/restore_backup (undo copy: {entry['undo']}/) | "
+          f"{command('restore_backup')} (undo copy: {entry['undo']}/) | "
           "<why it matters, in the owner's terms> | "
           "LESSON: <none | existing: the lesson | proposed: \"the line\">")
     return 0

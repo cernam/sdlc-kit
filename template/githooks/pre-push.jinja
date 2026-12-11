@@ -23,12 +23,12 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -f tools/static_checks.py ]; then
-  echo "✗ pre-push: tools/static_checks.py not found (run from repo root?). Aborting."
+if [ ! -x {{ kit_runner }} ]; then
+  echo "✗ pre-push: the kit's runner ({{ kit_runner }}) is missing (run from repo root? submodule not checked out?). Aborting."
   exit 1
 fi
 
-if ! python3 tools/static_checks.py; then
+if ! {{ kit_runner }} static_checks; then
   echo ""
   echo "✗ pre-push: static checks FAILED — push blocked."
   echo "  Fix the issues above, or (deliberately) bypass with: git push --no-verify"

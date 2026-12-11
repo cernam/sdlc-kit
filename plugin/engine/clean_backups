@@ -34,7 +34,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kitconfig import KitConfigError, project_root  # noqa: E402
+from kitconfig import KitConfigError, command, project_root  # noqa: E402
 try:
     ROOT = project_root()
 except KitConfigError as e:
@@ -167,7 +167,7 @@ class Cleaner:
 def main():
     print(f"clean_backups: {ROOT}")
     if len(sys.argv) > 1:
-        print("  takes no arguments; run it as: tools/clean_backups")
+        print(f"  takes no arguments; run it as: {command('clean_backups')}")
         return 2
     if git("rev-parse", "--is-inside-work-tree").stdout.strip() != "true":
         print("  not a git work tree; nothing done.")

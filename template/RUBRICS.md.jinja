@@ -112,7 +112,7 @@ answer is "not worth a test," that's a valid answer.
      button `Add` (exact) / `Save` (edit).
 4. Run it green against **current** (correct) behavior first — that's the
    baseline. Only then rely on it to catch regressions.
-5. Run the whole suite before promoting: `python3 run_tests.py staging <url>`.
+5. Run the whole suite before promoting: `{{ kit_runner }} run_tests staging <url>`.
 
 ---
 

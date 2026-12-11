@@ -295,7 +295,7 @@ def audit():
                              f"longer Layer 6")
     elif frozen:
         notes.append("no frozen baseline recorded yet — run "
-                     "`python3 tools/check_governance.py --write-baseline`")
+                     f"`{kitconfig.command('check_governance', _CFG)} --write-baseline`")
 
     # ---------- A1 + A2: references ----------
     checked = 0

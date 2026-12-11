@@ -149,7 +149,7 @@ def main():
     verbose = "--verbose" in sys.argv
 
     if len(args) < 1 or args[0] not in ("staging", "production"):
-        print("Usage: python3 run_tests.py [staging|production] [optional-url] "
+        print(f"Usage: {kitconfig.command('run_tests', CFG)} [staging|production] [optional-url] "
               "[--no-cleanup] [--workers N] [--verbose]")
         sys.exit(2)
 

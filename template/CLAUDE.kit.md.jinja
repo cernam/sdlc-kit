@@ -182,7 +182,7 @@ script.
   leaves the step-11 files and message for `promote.py` in a gitignored
   handoff file (PR5), so the handover is one command.
 - **The ship step is one command, not a script per ticket.** After the
-  build, `python3 tools/ship.py <LEAD_ID> [CO_ID ...]` bumps the version
+  build, `{{ kit_runner }} ship <LEAD_ID> [CO_ID ...]` bumps the version
   when `src/` changed (DF and CH patch, EN minor; `--version` overrides),
   moves the ticket's row(s) to Shipped and writes the handoff, reading the
   subject, the rows and the follow-ups from the plan's three headings and
@@ -194,12 +194,12 @@ script.
   followed by a commit, a merge or a push. A destructive command (`rm`,
   `git restore`, `git reset`, `git checkout --`) never ends a chain: cut
   short in a paste, it acts on a shorter path. Cleanup is a line of its own,
-  `tools/clean_backups`; `tools/test_clean_backups.py` proves no cut of it
+  `{{ kit_runner }} clean_backups`; `tools/test_clean_backups.py` proves no cut of it
   can touch a tracked file.
 - A script that changes the database, a gate or a governing document is
   committed to `docs/plans/` as the record of what was approved. Any other
   script is deleted once the change is in production; `promote.py` clears
-  the backups at step 20 with `tools/clean_backups`.
+  the backups at step 20 with `{{ kit_runner }} clean_backups`.
 
 ### CHECKPOINTS
 
