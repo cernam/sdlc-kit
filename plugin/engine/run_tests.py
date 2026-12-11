@@ -82,10 +82,13 @@ STAGING_DEFAULT_WORKERS = 4
 
 def _hooks():
     """The adapter's staging hooks, if it has them (CH0108 D1)."""
-    adapter = CFG["project.adapter"]
-    if not adapter:
+    try:
+        adapter_dir = kitconfig.adapter_dir(CFG)   # sdlc-kit #31
+    except kitconfig.KitConfigError as e:
+        sys.exit(f"run_tests.py: {e}")
+    if not adapter_dir:
         return None
-    path = HERE.parent / "adapters" / adapter / "run_tests_hooks.py"
+    path = adapter_dir / "run_tests_hooks.py"
     if not path.exists():
         return None
     spec = importlib.util.spec_from_file_location("run_tests_hooks", path)

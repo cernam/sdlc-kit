@@ -8,7 +8,8 @@
 #
 # The project: when this kit is a project's submodule, that project, whatever
 # CLAUDE_PROJECT_DIR or the current folder says, so a dry-run copy's kit only
-# ever acts on that copy. Otherwise kitconfig's rule ($CLAUDE_PROJECT_DIR, else
+# ever acts on that copy; the same when the kit's parent folder is the top of a
+# git work tree (#32). Otherwise kitconfig's rule ($CLAUDE_PROJECT_DIR, else
 # the current folder's repo). POSIX sh: macOS /bin/sh and dash both run it.
 set -u
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
@@ -27,6 +28,17 @@ if [ -z "$uv" ]; then
 fi
 
 project=$(git -C "$kit" rev-parse --show-superproject-working-tree 2>/dev/null || true)
+if [ -z "$project" ]; then
+    # sdlc-kit #32: a copy without .git/modules, or a kit placed by hand, is no
+    # registered submodule; its project is still the folder holding it, when that
+    # folder is the top of its own work tree (not merely inside one, such as a home
+    # folder that is itself a repo).
+    parent=$(cd "$kit/.." && pwd -P) || exit 1
+    top=$(git -C "$parent" rev-parse --show-toplevel 2>/dev/null || true)
+    if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" = "$parent" ]; then
+        project=$parent
+    fi
+fi
 if [ -n "$project" ]; then
     CLAUDE_PROJECT_DIR=$project
     export CLAUDE_PROJECT_DIR

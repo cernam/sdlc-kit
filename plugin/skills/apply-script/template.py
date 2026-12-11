@@ -23,6 +23,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -48,7 +49,14 @@ REVIEW = ("13",)
 NOTICE = ("14",)
 
 
+# sdlc-kit #33: once main() writes, its undo is registered here, so any
+# fail() after that restores the file and removes this run's backup set,
+# whoever calls it (gov() included) and whether or not it passes undo.
+_UNDO = []
+
+
 def fail(m, undo=None):
+    undo = undo or (_UNDO[-1] if _UNDO else None)
     if undo:
         undo()
     print(f"\n[ABORTED] {m}\n  "
@@ -245,7 +253,6 @@ def main():
         before = findings()
     except RuntimeError as e:
         fail(str(e))
-    backup(TARGET)
 
     new = old.replace(OLD, NEW, 1)
     if OLD in new:
@@ -253,20 +260,25 @@ def main():
     for needle in MUST_SURVIVE:
         if needle not in new:
             fail(f"post-check failed: lost {needle!r}.")
+    saved = backup(TARGET)     # after the checks that need none, so a refusal leaves no set
 
     def undo():
         TARGET.write_text(old, encoding="utf-8")
+        shutil.rmtree(saved, ignore_errors=True)
 
+    _UNDO.append(undo)
     TARGET.write_text(new, encoding="utf-8")
-
-    f1, b1 = gov()
-    if b1 != 0 or f1 > f0:
-        fail(f"governance went {f0} -> {f1} finding(s), {b1} blocking.", undo)
-    if run(sys.executable, "tools/sync_backlog.py").stdout != drift0:
-        fail("the backlog drift report changed.", undo)
-    sc = run(sys.executable, "tools/static_checks.py")
-    if sc.returncode != 0 or "PASSED" not in sc.stdout:
-        fail("static_checks.py no longer passes.", undo)
+    try:
+        f1, b1 = gov()
+        if b1 != 0 or f1 > f0:
+            fail(f"governance went {f0} -> {f1} finding(s), {b1} blocking.")
+        if run(sys.executable, "tools/sync_backlog.py").stdout != drift0:
+            fail("the backlog drift report changed.")
+        sc = run(sys.executable, "tools/static_checks.py")
+        if sc.returncode != 0 or "PASSED" not in sc.stdout:
+            fail("static_checks.py no longer passes.")
+    except Exception as e:  # noqa: BLE001 - a check that cannot run is a failed check (#33)
+        fail(f"a post-check could not run: {type(e).__name__}: {e}")
     print(f"[ok] Applied. Governance {f0} -> {f1} finding(s); "
           f"static_checks.py PASSED.")
     finish(TAG.upper(), [str(TARGET)], SUBJECT, before, undo)

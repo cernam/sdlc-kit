@@ -7,7 +7,8 @@ plugin/bin/sdlc finds uv and the project, then runs this on the kit's Python:
     dispatch.py <command> [args]
 
 A command is a file in plugin/engine, or in the project's adapter folder
-(sdlc.toml [project] adapter), that runs as a program: it has a
+(sdlc.toml [project] adapter, a plain folder name in plugin/adapters, else
+refused with exit 2: sdlc-kit #31), that runs as a program: it has a
 `__main__` block or no .py suffix. The name is the file's stem. The file is
 exec'd with the same arguments, so the terminal, the questions it asks and
 its exit code pass straight through. An unknown or missing name lists the
@@ -20,6 +21,8 @@ from pathlib import Path
 ENGINE = Path(__file__).resolve().parent
 ADAPTERS = ENGINE.parent / "adapters"
 NOT_COMMANDS = {"dispatch", "kitconfig"}
+sys.path.insert(0, str(ENGINE))
+import kitconfig  # noqa: E402
 
 
 def runnable(p):
@@ -35,14 +38,13 @@ def commands(folder):
 
 
 def adapter_folder():
-    """The project's adapter, or None when there is no project or no adapter."""
-    sys.path.insert(0, str(ENGINE))
-    import kitconfig
+    """The project's adapter, or None when there is no project or no adapter.
+    A name that is not a folder in plugin/adapters raises (sdlc-kit #31)."""
     try:
-        name = kitconfig.load().get("project.adapter")
+        cfg = kitconfig.load()
     except kitconfig.KitConfigError:
         return None
-    return ADAPTERS / name if name else None
+    return kitconfig.adapter_dir(cfg)
 
 
 def main(argv):
@@ -51,7 +53,11 @@ def main(argv):
     target = engine.get(name)
     adapter = {}
     if target is None:
-        folder = adapter_folder()
+        try:
+            folder = adapter_folder()
+        except kitconfig.KitConfigError as e:
+            print(f"sdlc: {e}", file=sys.stderr)
+            return 2
         adapter = commands(folder) if folder else {}
         target = adapter.get(name)
     if target is None:

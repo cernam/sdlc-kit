@@ -90,6 +90,19 @@ class StaticChecks(unittest.TestCase):
         r = self.run_checks()
         self.assertIn("adapter = 'nope'", r.stderr)
 
+    def test_an_adapter_outside_plugin_adapters_is_refused_before_its_checks_load(self):
+        # sdlc-kit #31: a real target, a folder whose checks.py would run, not only a missing one
+        evil = Path(self._t.name) / "evil"
+        evil.mkdir()
+        marker = Path(self._t.name) / "EVIL_RAN"
+        (evil / "checks.py").write_text(f"from pathlib import Path\nPath({str(marker)!r}).write_text('x')\nCHECKS = []\n")
+        s = self.cfg.read_text()
+        self.cfg.write_text(s.replace('repo_folder = "demo"', f'repo_folder = "demo"\nadapter = "{evil}"', 1))
+        r = self.run_checks()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(f"static_checks.py: [project] adapter = {str(evil)!r} is not a folder in plugin/adapters", r.stderr)
+        self.assertFalse(marker.exists())
+
     def test_the_real_adapter_loads_and_its_checks_run(self):
         """CH0108 step 9: part 2 looked for adapters one folder too high; only a
         missing adapter was tested, which fails either way."""

@@ -45,7 +45,10 @@ not through a script, after quoting the lines to be changed.
    `docs/BACKLOG.md` and `docs/plans/` is scanned for a ticket id and will
    demand a Shipped row.
 10. **Back up into the folder; print the cleanup on its own line.** Use
-    `backup()` from the template: one folder per run under .claude/.backups,
+    `backup()` from the template, after the checks that need no backup and
+    just before the write; register the undo in `_UNDO` before writing, so a
+    failure anywhere after it restores the file and removes the set (sdlc-kit
+    #33): one folder per run under .claude/.backups,
     each file at its relative path, never beside the original. After the
     NEXT block print `tools/clean_backups` as a line of its own, never at
     the end of a chain. `promote.py` runs it at step 20; `pre_promote.py`

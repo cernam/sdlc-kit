@@ -134,8 +134,12 @@ def ordered_checks():
     name no source provides, a check the order leaves out, or a duplicate."""
     sources = []
     adapter = CFG["project.adapter"]
-    if adapter:
-        path = os.path.join(KIT, "adapters", adapter, "checks.py")
+    try:
+        adapter_dir = kitconfig.adapter_dir(CFG)   # sdlc-kit #31
+    except kitconfig.KitConfigError as e:
+        sys.exit(f"static_checks.py: {e}")
+    if adapter_dir:
+        path = os.path.join(adapter_dir, "checks.py")
         if not os.path.exists(path):
             sys.exit(f"static_checks.py: [project] adapter = {adapter!r}, but {path} does not exist")
         sources.append((f"adapter {adapter}", _load(path, "adapter")))

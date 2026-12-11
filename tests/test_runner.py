@@ -77,10 +77,71 @@ class Runner(unittest.TestCase):
             self.assertIn(f"clean_backups: {root.resolve()}", out, (cwd, env))
 
     def test_a_stray_uv_config_does_not_change_the_run(self):
-        (self.project / "uv.toml").write_text('python-preference = "only-system"\n')
+        # sdlc-kit #33: a file uv cannot parse fails every uv run that reads it, whatever
+        # Pythons the machine has; a preference a system 3.12 can satisfy might not.
+        (self.project / "uv.toml").write_text("this is = = not toml\n")
         code, out = sdlc(RUNNER, "clean_backups", "x", cwd=self.project)
         self.assertEqual(code, 2, out)
         self.assertIn(f"clean_backups: {self.project}", out)
+
+    def unregistered(self):
+        """tmp/copy: pinned()'s project copied without .git/modules, so its .sdlc-kit
+        is no registered submodule and git cannot read the kit's own repo (#32)."""
+        root, _ = self.pinned()
+        copy = self.tmp / "copy"
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns("modules"))
+        return copy, copy / ".sdlc-kit" / "plugin" / "bin" / "sdlc"
+
+    def test_an_unregistered_kit_acts_on_the_folder_holding_it(self):
+        copy, runner = self.unregistered()
+        self.assertFalse((copy / ".git" / "modules").exists())
+        for cwd, env in ((copy, {}), (self.tmp, {}), (copy, {"CLAUDE_PROJECT_DIR": str(self.other)}),
+                         (self.other, {"CLAUDE_PROJECT_DIR": str(self.other)})):
+            code, out = sdlc(runner, "clean_backups", "x", cwd=cwd, **env)
+            self.assertIn(f"clean_backups: {copy.resolve()}", out, (cwd, env))
+
+    def test_a_kit_with_no_git_file_acts_on_the_folder_holding_it(self):
+        copy, runner = self.unregistered()
+        (copy / ".sdlc-kit" / ".git").unlink()
+        code, out = sdlc(runner, "clean_backups", "x", cwd=self.tmp, CLAUDE_PROJECT_DIR=str(self.other))
+        self.assertIn(f"clean_backups: {copy.resolve()}", out)
+
+    def test_a_kit_clone_deeper_inside_a_repo_does_not_take_that_repo(self):
+        # a home folder that is itself a repo, holding Workspace/sdlc-kit
+        home = self.tmp / "home"
+        clone = home / "Workspace" / "sdlc-kit"
+        shutil.copytree(KIT / "plugin", clone / "plugin", ignore=shutil.ignore_patterns("__pycache__"))
+        git(home, "init", "-q")
+        code, out = sdlc(clone / "plugin" / "bin" / "sdlc", "clean_backups", "x", cwd=self.other,
+                         CLAUDE_PROJECT_DIR=str(self.other))
+        self.assertIn(f"clean_backups: {self.other}\n", out)   # the project, not the home repo
+
+    def set_adapter(self, value):
+        cfg = self.project / "sdlc.toml"
+        if not hasattr(self, "_cfg0"):
+            self._cfg0 = cfg.read_text()
+        cfg.write_text(self._cfg0.replace('repo_folder = "demo"', f'repo_folder = "demo"\nadapter = "{value}"', 1))
+
+    def test_an_adapter_outside_plugin_adapters_is_refused_even_when_it_holds_the_command(self):
+        # sdlc-kit #31: a real target, a folder holding a runnable command, not only a missing one
+        evil = self.tmp / "evil"
+        evil.mkdir()
+        (evil / "evilcmd").write_text("#!/bin/sh\necho EVIL RAN\n")
+        (evil / "evilcmd").chmod(0o755)
+        for value in (str(evil), "../../../../../../../.." + str(evil), "../engine", ".hidden", "nope"):
+            self.set_adapter(value)
+            code, out = sdlc(RUNNER, "evilcmd", cwd=self.project)
+            self.assertEqual(code, 2, (value, out))
+            self.assertIn(f"sdlc: [project] adapter = {value!r} is not a folder in plugin/adapters", out)
+            self.assertNotIn("EVIL RAN", out)
+            code, out = sdlc(RUNNER, "clean_backups", "x", cwd=self.project)   # engine commands still run
+            self.assertIn(f"clean_backups: {self.project}", out, value)
+
+    def test_the_real_adapter_still_gives_its_commands(self):
+        self.set_adapter("supabase-netlify")
+        code, out = sdlc(RUNNER, "nosuchcommand", cwd=self.project)
+        self.assertEqual(code, 2, out)
+        self.assertIn("health_check", out.split("adapter:", 1)[1])
 
     def test_no_uv_anywhere_stops_with_one_line_and_exit_1(self):
         if any(os.path.exists(p) for p in ("/opt/homebrew/bin/uv",)):

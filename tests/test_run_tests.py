@@ -53,6 +53,19 @@ class RunTests(unittest.TestCase):
         self.assertEqual((marker["target"], marker["suite"], marker["returncode"]), ("staging", "full", 0))
         self.assertTrue((self.root / "tests" / "test-results" / "run_tests.json").is_file())
 
+    def test_an_adapter_outside_plugin_adapters_is_refused_before_its_hooks_load(self):
+        # sdlc-kit #31: a real target, a folder whose run_tests_hooks.py would run
+        evil = Path(self._t.name) / "evil"
+        evil.mkdir()
+        marker = Path(self._t.name) / "EVIL_RAN"
+        (evil / "run_tests_hooks.py").write_text(f"from pathlib import Path\nPath({str(marker)!r}).write_text('x')\n")
+        cfg = self.root / "sdlc.toml"
+        cfg.write_text(cfg.read_text().replace('repo_folder = "demo"', f'repo_folder = "demo"\nadapter = "{evil}"', 1))
+        r = self.probe()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(f"run_tests.py: [project] adapter = {str(evil)!r} is not a folder in plugin/adapters", r.stderr)
+        self.assertFalse(marker.exists())
+
     def test_supabase_adapter_hooks_load_and_skip_cleanup_without_env_local(self):
         cfg = self.root / "sdlc.toml"
         cfg.write_text(cfg.read_text().replace('repo_folder = "demo"', 'repo_folder = "demo"\nadapter = "supabase-netlify"', 1))

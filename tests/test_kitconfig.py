@@ -28,6 +28,22 @@ title_words = "Build"
 """
 
 
+class AdapterDir(unittest.TestCase):
+    """sdlc-kit #31: [project] adapter must be a plain folder in plugin/adapters."""
+
+    def test_empty_is_none_and_the_real_adapter_is_its_folder(self):
+        self.assertIsNone(kitconfig.adapter_dir({"project.adapter": ""}))
+        self.assertEqual(kitconfig.adapter_dir({"project.adapter": "supabase-netlify"}),
+                         KIT / "plugin" / "adapters" / "supabase-netlify")
+
+    def test_anything_but_a_plain_folder_name_is_refused(self):
+        for value in ("../engine", "..", ".", "/tmp", str(KIT / "plugin" / "adapters" / "supabase-netlify"),
+                      "supabase-netlify/../supabase-netlify", "supabase-netlify/", ".hidden", "a\\b", "nope"):
+            with self.assertRaises(KitConfigError, msg=value) as cm:
+                kitconfig.adapter_dir({"project.adapter": value})
+            self.assertIn(f"adapter = {value!r} is not a folder in plugin/adapters", str(cm.exception))
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
