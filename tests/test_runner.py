@@ -82,6 +82,13 @@ class Runner(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertIn(f"clean_backups: {self.project}", out)
 
+    def test_no_uv_anywhere_stops_with_one_line_and_exit_1(self):
+        if any(os.path.exists(p) for p in ("/opt/homebrew/bin/uv",)):
+            self.skipTest("this machine has the fallback uv")
+        r = subprocess.run([str(RUNNER), "clean_backups", "x"], cwd=self.project, capture_output=True, text=True,
+                           env={"PATH": "/usr/bin:/bin", "HOME": str(self.tmp)})
+        self.assertEqual((r.returncode, r.stderr.strip()), (1, "sdlc: uv not found: brew install uv"))
+
     def test_the_runner_is_posix_sh(self):
         for shell in (["dash", "-n"], ["bash", "--posix", "-n"], ["sh", "-n"]):
             if shutil.which(shell[0]):

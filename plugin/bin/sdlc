@@ -23,7 +23,7 @@ if [ -z "$uv" ]; then
 fi
 if [ -z "$uv" ]; then
     echo "sdlc: uv not found: brew install uv" >&2
-    exit 127
+    exit 1
 fi
 
 project=$(git -C "$kit" rev-parse --show-superproject-working-tree 2>/dev/null || true)
