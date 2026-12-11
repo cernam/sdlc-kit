@@ -11,6 +11,8 @@
       "Bash(python3 *build.py --deploy *)",
       "Read(/env.local.json)",
       "Read(/tests/.env)",
+      "Bash(python3 promote.py*)",
+      "Bash(python3 */promote.py*)",
       "Bash(.sdlc-kit/plugin/bin/sdlc promote*)",
       "Bash(*/.sdlc-kit/plugin/bin/sdlc promote*)"
     ],

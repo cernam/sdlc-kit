@@ -1,6 +1,6 @@
 {
   "name": "sdlc-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Plan, build, check and promote loop: skills, reviewer agent, hooks and the engine they run",
   "author": {
     "name": "Manuel Cerna"

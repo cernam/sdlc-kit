@@ -44,8 +44,16 @@ class TemplateCommands(unittest.TestCase):
         self.assertEqual(self.r.returncode, 0, self.r.stderr[-2000:])
 
     def test_no_actionable_file_names_an_old_engine_path(self):
+        # CH0116-TOOL-2612111131 (sdlc-kit #29, the owner's choice): settings.json's deny list is
+        # left out. A deny line that names an old form cannot fail as a command; it only
+        # denies more (`python3 */promote.py*` covers python3 .sdlc-kit/plugin/engine/promote.py).
+        settings = (self.out / ".claude" / "settings.json").read_text().splitlines()
+        start = next(i for i, ln in enumerate(settings) if ln.strip() == '"deny": [')
+        end = next(i for i in range(start, len(settings)) if settings[i].strip().startswith("]"))
         for rel in ACTIONABLE:
             for n, line in enumerate((self.out / rel).read_text().splitlines(), 1):
+                if rel == ".claude/settings.json" and start < n - 1 < end:
+                    continue
                 self.assertIsNone(OLD.search(line), f"{rel}:{n}: {line.strip()}")
 
     def test_every_runner_command_named_is_one_the_runner_knows(self):
@@ -57,6 +65,9 @@ class TemplateCommands(unittest.TestCase):
         perms = json.loads((self.out / ".claude" / "settings.json").read_text())["permissions"]
         self.assertIn(f"Bash({RUN} promote*)", perms["deny"])
         self.assertIn(f"Bash(*/{RUN} promote*)", perms["deny"])
+        # sdlc-kit #29: the python3 forms stay beside the runner's, as in Smart CRM
+        self.assertIn("Bash(python3 promote.py*)", perms["deny"])
+        self.assertIn("Bash(python3 */promote.py*)", perms["deny"])
         self.assertEqual([a for a in perms["allow"] if "promote" in a and "pre_promote" not in a], [])
         self.assertIn("Edit(/.sdlc-kit/**)", perms["ask"])
 

@@ -204,7 +204,9 @@ script.
 ### CHECKPOINTS
 
 The staging handoff ends with this block, and the promote does not begin
-without it:
+without it. It is written into the plan under `## CHECKPOINTS` before the
+ship, which refuses a plan without one, or with a quote it cannot find in
+the file the line cites (CH0116-TOOL-2612111131):
 
     CHECKPOINTS
       tests/RUBRICS.md:41        new E2E test - yes, Picker replaces a select

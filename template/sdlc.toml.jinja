@@ -40,6 +40,12 @@ staging_ref = "{{ supabase_staging_ref }}"
 "react-dom@" = "18.3.1"
 "supabase-js@" = "2.45.4"
 
+[report]
+# Allow-listed tools that write files, as the allow list names them: state report
+# section 13 flags a change to their code, and a moved .sdlc-kit pin, which changes
+# the code the runner's commands run (sdlc-kit #30). Add any writer you allow-list.
+write_capable = ["{{ kit_runner }} restore_backup", "{{ kit_runner }} clean_backups", "tools/sync_backlog.py"]
+
 [reviewer]
 # What the app is, and the failure modes that have broken production here; the
 # reviewer agent reads both first. Add an item each time one bites.

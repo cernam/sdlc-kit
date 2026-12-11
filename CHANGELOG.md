@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+CH0116-TOOL-2612111131: CH0115's review findings (#29 to #33), and the ship enforces the CHECKPOINTS block. Proven on Smart CRM, which moves its pin from 0.2.0 with every command's output unchanged but the section 13 flag and its test_ship's two new checks.
+
+- The template's deny list keeps `python3 promote.py` and `python3 */promote.py` beside the runner's two lines (#29).
+- The template sets `[report] write_capable` in the runner's form, so section 13 can flag a writer's change and a moved pin in a new project (#30).
+- `[project] adapter` must be a plain folder in plugin/adapters: one check, `kitconfig.adapter_dir()`, for dispatch, static_checks and run_tests (#31).
+- The runner takes the folder holding the kit as the project when the kit is no registered submodule and that folder is its own work tree's top (#32).
+- The runner's stray-config test plants a uv.toml uv cannot parse; the apply-script template undoes the write and removes its backup set after any failure once it has written (#33).
+- `ship` refuses a plan without a `## CHECKPOINTS` block of at least three `<path>:<line>` lines whose quotes are in their files.
+
 ## 0.2.0
 
 P3a (CH0115-TOOL-2612102100): the kit settles how its commands are run. Proven on Smart CRM, which moves its pin from 0.1.0 with every command's output unchanged but the governance count and the section 13 flags.

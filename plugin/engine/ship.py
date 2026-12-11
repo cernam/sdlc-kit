@@ -12,7 +12,12 @@ moves the ticket's backlog row(s) from the Inbox or Up next to Shipped, and
 writes .claude/handoff.json so step 11 is one Enter. Nothing is typed per
 ticket; every value is read from a file that already exists:
 
-  the plan      docs/plans/ticket-<LEAD_ID>-plan.md, three headings:
+  the plan      docs/plans/ticket-<LEAD_ID>-plan.md, four headings:
+                  ## CHECKPOINTS      the CHECKPOINTS block (CH0116-TOOL-2612111131):
+                                      at least 3 "<path>:<line>" lines, each
+                                      with a quoted sentence in its next two
+                                      lines that is in that file, at a line
+                                      the file has
                   ## Commit subject   one paragraph, begins with the lead ID
                   ## Shipped rows     "- <ID> | <text>" per ID, no other pipes
                   ## Follow-ups       "- TYPE AREA item" lines, or "none"
@@ -25,7 +30,8 @@ ticket; every value is read from a file that already exists:
                 DF and CH patch, EN minor (SDLC.md); --version overrides
 
 It refuses, before any write, a receipt named with the full ID or missing
-the APP_RELEASE line it bumps (CH0091-TOOL-2611181905), a missing heading, a Shipped row for an ID
+the APP_RELEASE line it bumps (CH0091-TOOL-2611181905), a missing heading, a
+CHECKPOINTS block that is missing or whose quotes are not in their files, a Shipped row for an ID
 not on the command line, a stray pipe, a backlog row absent or doubled, a
 subject the two readers (tools/sync_backlog.py, promote.py) do not parse to
 exactly the IDs given, and --no-version when src/ changed. After the edits
@@ -237,6 +243,48 @@ def section(text, heading):
     return m.group(1).strip() if m else None
 
 
+CHECKPOINT_REF = re.compile(r"^\s+(\S+?):(\d+)\s+\S")
+CHECKPOINT_QUOTE = re.compile(r'"([^"]+)"')
+CHECKPOINT_MIN = 3   # CLAUDE.md's three rubric decisions: test, security, accessibility
+
+
+def check_checkpoints(text, plan):
+    """CH0116-TOOL-2612111131 (D5 c): the plan carries the CHECKPOINTS block
+    before the ship, and its quotes are real. Each "<path>:<line>" line needs a
+    quoted sentence in its next two lines; the sentence must be in that file
+    (whitespace evened out), the line must exist, and the file must be inside
+    the project. The quote is what cannot be written from memory (CLAUDE.md,
+    CHECKPOINTS), so the ship checks it rather than trusting it."""
+    body = section(text, "CHECKPOINTS")
+    why = "write it into the plan before the ship (CLAUDE.md, CHECKPOINTS)"
+    if not body:
+        fail(f"{plan} has no CHECKPOINTS block under '## CHECKPOINTS'; {why}.")
+    lines = body.splitlines()
+    if not any(ln.strip() == "CHECKPOINTS" for ln in lines):
+        fail(f"{plan}: '## CHECKPOINTS' holds no 'CHECKPOINTS' block line; {why}.")
+    refs = []
+    for i, ln in enumerate(lines):
+        m = CHECKPOINT_REF.match(ln)
+        if m:
+            q = next((q.group(1) for q in map(CHECKPOINT_QUOTE.search, lines[i:i + 3]) if q), None)
+            refs.append((m.group(1), int(m.group(2)), q))
+    if len(refs) < CHECKPOINT_MIN:
+        fail(f"{plan}: the CHECKPOINTS block has {len(refs)} '<path>:<line>' line(s); "
+             f"it needs at least {CHECKPOINT_MIN} (test, security, accessibility).")
+    root = Path(ROOT).resolve()
+    for path, n, quote in refs:
+        f = (root / path).resolve()
+        if root not in f.parents or not f.is_file():
+            fail(f"CHECKPOINTS cites {path}:{n}, which is not a file in this project.")
+        body_f = f.read_text(encoding="utf-8", errors="replace")
+        if not 1 <= n <= len(body_f.splitlines()):
+            fail(f"CHECKPOINTS cites {path}:{n}; {path} has {len(body_f.splitlines())} lines.")
+        if quote is None:
+            fail(f"CHECKPOINTS cites {path}:{n} with no quoted sentence in its next two lines.")
+        if " ".join(quote.split()) not in " ".join(body_f.split()):
+            fail(f"CHECKPOINTS quotes {path}:{n} as {quote[:60]!r}, which is not in {path}.")
+
+
 def read_plan(ids):
     lead = ids[0]
     plan = PLANS / f"ticket-{lead}-plan.md"
@@ -250,6 +298,7 @@ def read_plan(ids):
                               ("Follow-ups", fu_s)) if v is None]
     if missing:
         fail(f"{plan} lacks the heading(s) {missing}; a ship reads them (CH0079).")
+    check_checkpoints(text, plan)
     subject = " ".join(subject.split())
     if not subject.startswith(lead):
         fail(f"the Commit subject must begin with {lead}; it begins {subject[:40]!r}.")

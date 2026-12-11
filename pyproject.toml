@@ -1,6 +1,6 @@
 [project]
 name = "sdlc-kit"
-version = "0.2.0"
+version = "0.2.1"
 description = "The Smart CRM SDLC process, packaged for any project: engine, Claude Code plugin and Copier template"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -28,6 +28,15 @@ quoted. Point at ARCHITECTURE.md and docs/decisions/ instead of re-arguing them.
 
 1. **<what could go wrong>** <how the plan stops it>
 
+## CHECKPOINTS
+
+Written before the ship, which refuses a plan without it (CLAUDE.kit.md, CHECKPOINTS):
+at least three `<path>:<line>` lines, each with the quoted sentence it rests on.
+
+    CHECKPOINTS
+      <path>:<line>   <test decision>
+                      "<the sentence, quoted from the file>"
+
 ## Commit subject
 
 <ID> <one paragraph, beginning with the ID>

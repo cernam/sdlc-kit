@@ -28,6 +28,14 @@ PROBE = textwrap.dedent("""
 """)
 
 
+# CH0116-TOOL-2612111131: ship.py now refuses a plan without a CHECKPOINTS block;
+# this one quotes the fixture's own DEPLOY_CHECKLIST.md.
+CHECKPOINTS = ("## CHECKPOINTS\n\n    CHECKPOINTS\n"
+               "      DEPLOY_CHECKLIST.md:3   test - none\n        \"The step 5 words\"\n"
+               "      DEPLOY_CHECKLIST.md:4   security - none\n        \"The step 9b words\"\n"
+               "      DEPLOY_CHECKLIST.md:5   accessibility - none\n        \"The step 10 words\"\n\n")
+
+
 class ShipConfig(unittest.TestCase):
     def setUp(self):
         self._t = tempfile.TemporaryDirectory()
@@ -65,7 +73,8 @@ class ShipConfig(unittest.TestCase):
         plans = self.root / "docs" / "plans"
         plans.mkdir(parents=True)
         (plans / f"ticket-{lead}-plan.md").write_text(
-            f"# {lead}\n\n## Commit subject\n\n{lead} a change\n\n"
+            f"# {lead}\n\n" + CHECKPOINTS +
+            f"## Commit subject\n\n{lead} a change\n\n"
             f"## Shipped rows\n\n- {lead} | a change\n\n## Follow-ups\n\nnone\n")
         r = subprocess.run([sys.executable, str(ENGINE / "ship.py"), lead],
                            cwd=self.root, capture_output=True, text=True)

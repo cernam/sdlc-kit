@@ -139,5 +139,39 @@ class PinMove(unittest.TestCase):
         self.assertNotIn("moved from", self.section_13())
 
 
+
+
+class TemplatePinMove(PinMove):
+    """sdlc-kit #30: the template's own allow list and write_capable, as a new project
+    gets them, so section 13 can fire there. Read from template/, with kit_runner's
+    default put in, so no render is needed."""
+
+    def setUp(self):
+        super().setUp()
+        run_form = ".sdlc-kit/plugin/bin/sdlc"
+        tpl = KIT / "template"
+        self.settings.write_text((tpl / ".claude" / "settings.json").read_text())
+        line = next(ln for ln in (tpl / "sdlc.toml.jinja").read_text().splitlines()
+                    if ln.startswith("write_capable"))
+        cfg = self.root / "sdlc.toml"
+        s = cfg.read_text()
+        cfg.write_text(s[:s.index("\n[report]")] + "\n[report]\n" + line.replace("{{ kit_runner }}", run_form) + "\n")
+        git(self.root, *ID, "commit", "-q", "-am", "the template's permissions")
+        git(self.root, "branch", "-f", "main", "dev")
+
+    def test_the_template_names_a_writer_its_allow_list_allows(self):
+        allow = json.loads(self.settings.read_text())["permissions"]["allow"]
+        self.assertTrue(any(".sdlc-kit/plugin/bin/sdlc restore_backup" in a for a in allow))
+
+    def test_a_moved_pin_with_no_write_capable_tool_allowed_is_not_flagged(self):
+        cfg = self.root / "sdlc.toml"
+        lines = cfg.read_text().splitlines(True)
+        cfg.write_text("".join("write_capable = []\n" if ln.startswith("write_capable") else ln for ln in lines))
+        git(self.root, *ID, "commit", "-q", "-am", "nothing write-capable")
+        git(self.root, "branch", "-f", "main", "dev")
+        self.move_pin()
+        self.assertNotIn("moved from", self.section_13())
+
+
 if __name__ == "__main__":
     unittest.main()
