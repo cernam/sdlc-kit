@@ -20,6 +20,7 @@
       "Edit(/tools/**)",
       "Edit(/build.py)",
       "Edit(/.sdlc-kit/**)",
+      "Edit(/sdlc.toml)",
       "Edit(/githooks/**)",
       "Edit(/.claude/**)",
       "Edit(/netlify.toml)",

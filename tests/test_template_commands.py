@@ -70,6 +70,9 @@ class TemplateCommands(unittest.TestCase):
         self.assertIn("Bash(python3 */promote.py*)", perms["deny"])
         self.assertEqual([a for a in perms["allow"] if "promote" in a and "pre_promote" not in a], [])
         self.assertIn("Edit(/.sdlc-kit/**)", perms["ask"])
+        # CH0117-TOOL-2612111131: sdlc.toml chooses the adapter and the project check files
+        # that allow-listed commands run, so an edit to it is asked about
+        self.assertIn("Edit(/sdlc.toml)", perms["ask"])
 
     def test_the_session_hook_runs_the_report_through_the_runner(self):
         hooks = json.loads((self.out / ".claude" / "settings.json").read_text())["hooks"]

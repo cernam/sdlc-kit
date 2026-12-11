@@ -10,6 +10,7 @@ CH0116-TOOL-2612111131: CH0115's review findings (#29 to #33), and the ship enfo
 - The runner takes the folder holding the kit as the project when the kit is no registered submodule and that folder is its own work tree's top (#32).
 - The runner's stray-config test plants a uv.toml uv cannot parse; the apply-script template undoes the write and removes its backup set after any failure once it has written (#33).
 - `ship` refuses a plan without a `## CHECKPOINTS` block of at least three `<path>:<line>` lines whose quotes are in their files.
+- The template asks before an edit to `sdlc.toml`, which chooses the files allow-listed commands run (CH0117-TOOL-2612111131).
 
 ## 0.2.0
 
