@@ -135,7 +135,7 @@ def ordered_checks():
     sources = []
     adapter = CFG["project.adapter"]
     try:
-        adapter_dir = kitconfig.adapter_dir(CFG)   # sdlc-kit #31
+        adapter_dir = kitconfig.adapter_dir(CFG, KIT)   # sdlc-kit #31
     except kitconfig.KitConfigError as e:
         sys.exit(f"static_checks.py: {e}")
     if adapter_dir:

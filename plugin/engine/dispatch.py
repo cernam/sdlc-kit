@@ -44,7 +44,7 @@ def adapter_folder():
         cfg = kitconfig.load()
     except kitconfig.KitConfigError:
         return None
-    return kitconfig.adapter_dir(cfg)
+    return kitconfig.adapter_dir(cfg, ENGINE.parent)
 
 
 def main(argv):

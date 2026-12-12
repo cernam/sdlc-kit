@@ -36,6 +36,19 @@ class AdapterDir(unittest.TestCase):
         self.assertEqual(kitconfig.adapter_dir({"project.adapter": "supabase-netlify"}),
                          KIT / "plugin" / "adapters" / "supabase-netlify")
 
+    def test_the_callers_plugin_folder_is_where_the_adapter_is_found(self):
+        # CH0116 step 9: a process that loads engines from several kit copies keeps one
+        # kitconfig; the adapter must be found in the calling engine's own kit
+        with tempfile.TemporaryDirectory() as t:
+            other = Path(t) / "plugin"
+            (other / "adapters" / "only-here").mkdir(parents=True)
+            self.assertEqual(kitconfig.adapter_dir({"project.adapter": "only-here"}, other),
+                             (other / "adapters" / "only-here").resolve())
+            with self.assertRaises(KitConfigError):
+                kitconfig.adapter_dir({"project.adapter": "only-here"})          # not in this kit
+            with self.assertRaises(KitConfigError):
+                kitconfig.adapter_dir({"project.adapter": "supabase-netlify"}, other)
+
     def test_anything_but_a_plain_folder_name_is_refused(self):
         for value in ("../engine", "..", ".", "/tmp", str(KIT / "plugin" / "adapters" / "supabase-netlify"),
                       "supabase-netlify/../supabase-netlify", "supabase-netlify/", ".hidden", "a\\b", "nope"):

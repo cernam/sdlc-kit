@@ -154,17 +154,21 @@ def other_repo(dirpath):
     return os.path.isfile(os.path.join(dirpath, ".git"))
 
 
-def adapter_dir(cfg):
+def adapter_dir(cfg, plugin=None):
     """The adapter folder sdlc.toml [project] adapter names, or None when it
     names none (sdlc-kit #31). sdlc.toml is not an asked file in every project,
     and the kit runs code from this folder (dispatch's adapter commands, the
     adapter's static checks and staging hooks), so the name must be a plain
     folder in plugin/adapters: no path, no leading dot, nothing that resolves
-    elsewhere. Anything else raises KitConfigError, which names the value."""
+    elsewhere. Anything else raises KitConfigError, which names the value.
+    `plugin` is the caller's own plugin folder: a process that loads engines from
+    more than one kit copy keeps the first kitconfig it imported, so the adapters
+    folder is the caller's, as it was before this check (CH0116 step 9)."""
     name = cfg["project.adapter"]
     if not name:
         return None
-    adapters = (Path(__file__).resolve().parent.parent / "adapters").resolve()
+    base = Path(plugin) if plugin is not None else Path(__file__).resolve().parent.parent
+    adapters = (base / "adapters").resolve()
     path = adapters / name
     if (name != Path(name).name or name.startswith(".") or "\\" in name
             or not path.is_dir() or path.resolve().parent != adapters):

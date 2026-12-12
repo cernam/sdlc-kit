@@ -83,7 +83,7 @@ STAGING_DEFAULT_WORKERS = 4
 def _hooks():
     """The adapter's staging hooks, if it has them (CH0108 D1)."""
     try:
-        adapter_dir = kitconfig.adapter_dir(CFG)   # sdlc-kit #31
+        adapter_dir = kitconfig.adapter_dir(CFG, HERE.parent)   # sdlc-kit #31
     except kitconfig.KitConfigError as e:
         sys.exit(f"run_tests.py: {e}")
     if not adapter_dir:
