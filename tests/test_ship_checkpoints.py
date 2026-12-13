@@ -82,8 +82,40 @@ class ShipCheckpoints(unittest.TestCase):
     def test_a_missing_file_and_a_file_outside_the_project_are_refused(self):
         self.refused(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "NOPE.md:3 "),
                      "cites NOPE.md:3, which is not a file in this project")
+        # CH0120 (#37): real files outside, so only the containment check can refuse them
+        outside = Path(self._t.name) / "outside.md"
+        outside.write_text("The step 5 words\n")
         self.refused(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "../outside.md:1 "),
                      "cites ../outside.md:1, which is not a file in this project")
+        (self.root / "docs").mkdir(exist_ok=True)
+        (self.root / "docs" / "link.md").symlink_to(outside)
+        self.refused(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "docs/link.md:1 "),
+                     "cites docs/link.md:1, which is not a file in this project")
+
+    # CH0120-TOOL-2612121311 (#35): the stricter reading
+    def test_a_reference_without_its_own_quote_does_not_borrow_the_next(self):
+        no_own = GOOD.replace('        "The step 5 words"\n', "")
+        self.refused(no_own, "cites DEPLOY_CHECKLIST.md:3 with no quoted sentence on the lines below it")
+
+    def test_a_quote_mark_on_the_reference_line_is_not_its_quote(self):
+        code, out = self.ship(GOOD.replace("test - none", 'test - yes, replaces a "select"'))
+        self.assertIn(PASSED_THE_PLAN, out)
+
+    def test_three_identical_references_are_refused(self):
+        same = ("    CHECKPOINTS\n" + "      DEPLOY_CHECKLIST.md:3   a decision\n        \"The step 5 words\"\n" * 3)
+        self.refused(same, "has 3 '<path>:<line>' lines but only 1 different one(s); it needs at least 3 different")
+
+    def test_a_repeated_reference_beyond_three_distinct_ones_passes(self):
+        code, out = self.ship(GOOD + '      DEPLOY_CHECKLIST.md:4   a second decision\n        "The step 9b words"\n')
+        self.assertIn(PASSED_THE_PLAN, out)
+
+    def test_a_quote_far_from_its_line_is_refused_with_the_line_it_is_at(self):
+        far = GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "DEPLOY_CHECKLIST.md:9 ")
+        self.refused(far, "found at line 3, more than 2 lines from 9: cite line 3")
+
+    def test_a_quote_within_two_lines_passes(self):
+        code, out = self.ship(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "DEPLOY_CHECKLIST.md:1 "))   # quote at 3
+        self.assertIn(PASSED_THE_PLAN, out)
 
 
 if __name__ == "__main__":

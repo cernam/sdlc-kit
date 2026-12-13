@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+CH0120-TOOL-2612121311: CH0116's review findings (#35 to #37). Proven on Smart CRM, which moves its pin from 0.2.1 with every command's output unchanged but the section 13 pin flag.
+
+- The ship's CHECKPOINTS check reads each quote only from the lines below its reference and before the next one, never from the reference line; needs three distinct references; and finds the quote within two lines of the line cited, naming the line where it was found when it is further (#35).
+- Both CLAUDE.md examples quote every line, and a test parses them with the check's own parser (#35).
+- The runner's fallback takes the kit's parent folder as the project only when it holds sdlc.toml (#36).
+- The ship test proves the outside-project refusal with a real file and a symlink; the runner's dispatch test plants a Python command (#37).
+
 ## 0.2.1
 
 CH0116-TOOL-2612111131: CH0115's review findings (#29 to #33), and the ship enforces the CHECKPOINTS block. Proven on Smart CRM, which moves its pin from 0.2.0 with every command's output unchanged but the section 13 flag and its test_ship's two new checks.

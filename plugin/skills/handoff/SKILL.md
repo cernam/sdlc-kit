@@ -107,7 +107,8 @@ file, the line number you read, the decision, and the sentence it rests on in
 quotation marks. Add the screenshot path if an interactive state was added or
 changed. Never write a line from memory. The block lives in the plan under
 `## CHECKPOINTS`, written before the ship: the ship refuses a plan without it,
-or with a quote that is not in its file (CH0116-TOOL-2612111131).
+or with a quote not found within two lines of the line cited; each quote on
+its own line below its reference (CH0116-TOOL-2612111131, CH0120-TOOL-2612121311).
 
 **Receipt.** The checker's PASS (or n/a) line and its TIMING line, copied
 from the output. If it failed at any point, one line: what failed, why, what

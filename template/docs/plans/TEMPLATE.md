@@ -31,7 +31,8 @@ quoted. Point at ARCHITECTURE.md and docs/decisions/ instead of re-arguing them.
 ## CHECKPOINTS
 
 Written before the ship, which refuses a plan without it (CLAUDE.kit.md, CHECKPOINTS):
-at least three `<path>:<line>` lines, each with the quoted sentence it rests on.
+at least three distinct `<path>:<line>` references, each with the quoted sentence it
+rests on, on its own line below it, found within two lines of the line cited.
 
     CHECKPOINTS
       <path>:<line>   <test decision>

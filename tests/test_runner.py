@@ -126,7 +126,7 @@ class Runner(unittest.TestCase):
         # sdlc-kit #31: a real target, a folder holding a runnable command, not only a missing one
         evil = self.tmp / "evil"
         evil.mkdir()
-        (evil / "evilcmd").write_text("#!/bin/sh\necho EVIL RAN\n")
+        (evil / "evilcmd").write_text('print("EVIL RAN")\n')   # CH0120 (#37): dispatch runs it with Python
         (evil / "evilcmd").chmod(0o755)
         for value in (str(evil), "../../../../../../../.." + str(evil), "../engine", ".hidden", "nope"):
             self.set_adapter(value)
@@ -142,6 +142,27 @@ class Runner(unittest.TestCase):
         code, out = sdlc(RUNNER, "nosuchcommand", cwd=self.project)
         self.assertEqual(code, 2, out)
         self.assertIn("health_check", out.split("adapter:", 1)[1])
+
+    def clone_in_top_folder(self, with_toml):
+        """CH0120 (#36): a kit clone directly in a repo's top folder, like ~/sdlc-kit
+        in a home folder that is itself a repo."""
+        top = self.tmp / ("proj" if with_toml else "home")
+        clone = top / "sdlc-kit"
+        shutil.copytree(KIT / "plugin", clone / "plugin", ignore=shutil.ignore_patterns("__pycache__"))
+        git(top, "init", "-q")
+        if with_toml:
+            shutil.copy(self.project / "sdlc.toml", top / "sdlc.toml")
+        return top, clone / "plugin" / "bin" / "sdlc"
+
+    def test_a_clone_in_a_repo_top_without_sdlc_toml_does_not_take_it(self):
+        top, runner = self.clone_in_top_folder(with_toml=False)
+        code, out = sdlc(runner, "clean_backups", "x", cwd=self.other, CLAUDE_PROJECT_DIR=str(self.other))
+        self.assertIn(f"clean_backups: {self.other}\n", out)
+
+    def test_a_clone_in_a_project_top_with_sdlc_toml_takes_it(self):
+        top, runner = self.clone_in_top_folder(with_toml=True)
+        code, out = sdlc(runner, "clean_backups", "x", cwd=self.other, CLAUDE_PROJECT_DIR=str(self.other))
+        self.assertIn(f"clean_backups: {top.resolve()}\n", out)
 
     def test_no_uv_anywhere_stops_with_one_line_and_exit_1(self):
         if any(os.path.exists(p) for p in ("/opt/homebrew/bin/uv",)):

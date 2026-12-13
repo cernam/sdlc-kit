@@ -13,11 +13,11 @@ writes .claude/handoff.json so step 11 is one Enter. Nothing is typed per
 ticket; every value is read from a file that already exists:
 
   the plan      docs/plans/ticket-<LEAD_ID>-plan.md, four headings:
-                  ## CHECKPOINTS      the CHECKPOINTS block (CH0116-TOOL-2612111131):
-                                      at least 3 "<path>:<line>" lines, each
-                                      with a quoted sentence in its next two
-                                      lines that is in that file, at a line
-                                      the file has
+                  ## CHECKPOINTS      the CHECKPOINTS block (CH0116-TOOL-2612111131,
+                                      CH0120-TOOL-2612121311): at least 3 distinct
+                                      "<path>:<line>" references, each with its
+                                      quote on its own line below it, found in
+                                      that file within 2 lines of the line cited
                   ## Commit subject   one paragraph, begins with the lead ID
                   ## Shipped rows     "- <ID> | <text>" per ID, no other pipes
                   ## Follow-ups       "- TYPE AREA item" lines, or "none"
@@ -245,44 +245,90 @@ def section(text, heading):
 
 CHECKPOINT_REF = re.compile(r"^\s+(\S+?):(\d+)\s+\S")
 CHECKPOINT_QUOTE = re.compile(r'"([^"]+)"')
-CHECKPOINT_MIN = 3   # CLAUDE.md's three rubric decisions: test, security, accessibility
+CHECKPOINT_MIN = 3      # CLAUDE.md's three rubric decisions: test, security, accessibility
+CHECKPOINT_BELOW = 2    # a reference's quote is on one of the next two lines, before the next reference
+CHECKPOINT_WINDOW = 2   # and starts within this many lines of the line the reference cites
+
+
+def parse_checkpoints(body):
+    """CH0120-TOOL-2612121311 (D2): the CHECKPOINTS block's references, each as
+    (path, line, quote or None). A quote is read only from the lines below its
+    reference, at most CHECKPOINT_BELOW of them and never past the next reference;
+    the reference line itself is the decision, so a '"' there is never its quote.
+    Returns None when the block has no 'CHECKPOINTS' line."""
+    lines = body.splitlines()
+    if not any(ln.strip() == "CHECKPOINTS" for ln in lines):
+        return None
+    refs = []
+    for i, ln in enumerate(lines):
+        m = CHECKPOINT_REF.match(ln)
+        if not m:
+            continue
+        quote = None
+        for below in lines[i + 1:i + 1 + CHECKPOINT_BELOW]:
+            if CHECKPOINT_REF.match(below):
+                break
+            q = CHECKPOINT_QUOTE.search(below)
+            if q:
+                quote = q.group(1)
+                break
+        refs.append((m.group(1), int(m.group(2)), quote))
+    return refs
+
+
+def _even(s):
+    return " ".join(s.split())
+
+
+def _quote_starts(flines, q):
+    """The lines (1-based) where the evened quote q starts: it is in that line
+    and the two after it (a quote may wrap), and not in the run that begins one
+    line later."""
+    run = lambda k: _even(" ".join(flines[k - 1:k + 2]))
+    return [k for k in range(1, len(flines) + 1) if q in run(k) and (k == len(flines) or q not in run(k + 1))]
 
 
 def check_checkpoints(text, plan):
-    """CH0116-TOOL-2612111131 (D5 c): the plan carries the CHECKPOINTS block
-    before the ship, and its quotes are real. Each "<path>:<line>" line needs a
-    quoted sentence in its next two lines; the sentence must be in that file
-    (whitespace evened out), the line must exist, and the file must be inside
-    the project. The quote is what cannot be written from memory (CLAUDE.md,
-    CHECKPOINTS), so the ship checks it rather than trusting it."""
+    """CH0116-TOOL-2612111131 (D5 c), tightened by CH0120-TOOL-2612121311 (D2):
+    the plan carries the CHECKPOINTS block before the ship, and its quotes are
+    real. At least CHECKPOINT_MIN distinct '<path>:<line>' references; each has
+    its own quote (parse_checkpoints); the file is inside the project; the line
+    exists; the quote, whitespace evened out, starts within CHECKPOINT_WINDOW
+    lines of the cited line. The quote is what cannot be written from memory
+    (CLAUDE.md, CHECKPOINTS), so the ship checks it rather than trusting it."""
     body = section(text, "CHECKPOINTS")
     why = "write it into the plan before the ship (CLAUDE.md, CHECKPOINTS)"
     if not body:
         fail(f"{plan} has no CHECKPOINTS block under '## CHECKPOINTS'; {why}.")
-    lines = body.splitlines()
-    if not any(ln.strip() == "CHECKPOINTS" for ln in lines):
+    refs = parse_checkpoints(body)
+    if refs is None:
         fail(f"{plan}: '## CHECKPOINTS' holds no 'CHECKPOINTS' block line; {why}.")
-    refs = []
-    for i, ln in enumerate(lines):
-        m = CHECKPOINT_REF.match(ln)
-        if m:
-            q = next((q.group(1) for q in map(CHECKPOINT_QUOTE.search, lines[i:i + 3]) if q), None)
-            refs.append((m.group(1), int(m.group(2)), q))
     if len(refs) < CHECKPOINT_MIN:
         fail(f"{plan}: the CHECKPOINTS block has {len(refs)} '<path>:<line>' line(s); "
              f"it needs at least {CHECKPOINT_MIN} (test, security, accessibility).")
+    distinct = {(p, n) for p, n, _ in refs}
+    if len(distinct) < CHECKPOINT_MIN:
+        fail(f"{plan}: the CHECKPOINTS block has {len(refs)} '<path>:<line>' lines but only {len(distinct)} "
+             f"different one(s); it needs at least {CHECKPOINT_MIN} different references (test, security, accessibility).")
     root = Path(ROOT).resolve()
     for path, n, quote in refs:
         f = (root / path).resolve()
         if root not in f.parents or not f.is_file():
             fail(f"CHECKPOINTS cites {path}:{n}, which is not a file in this project.")
-        body_f = f.read_text(encoding="utf-8", errors="replace")
-        if not 1 <= n <= len(body_f.splitlines()):
-            fail(f"CHECKPOINTS cites {path}:{n}; {path} has {len(body_f.splitlines())} lines.")
+        flines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        if not 1 <= n <= len(flines):
+            fail(f"CHECKPOINTS cites {path}:{n}; {path} has {len(flines)} lines.")
         if quote is None:
-            fail(f"CHECKPOINTS cites {path}:{n} with no quoted sentence in its next two lines.")
-        if " ".join(quote.split()) not in " ".join(body_f.split()):
+            fail(f"CHECKPOINTS cites {path}:{n} with no quoted sentence on the lines below it "
+                 "(the quote goes on its own line under the reference).")
+        starts = _quote_starts(flines, _even(quote))
+        if any(abs(k - n) <= CHECKPOINT_WINDOW for k in starts):
+            continue
+        if not starts:
             fail(f"CHECKPOINTS quotes {path}:{n} as {quote[:60]!r}, which is not in {path}.")
+        found = min(starts, key=lambda k: abs(k - n))
+        fail(f"CHECKPOINTS quotes {path}:{n} as {quote[:60]!r}, found at line {found}, more than "
+             f"{CHECKPOINT_WINDOW} lines from {n}: cite line {found}.")
 
 
 def read_plan(ids):
