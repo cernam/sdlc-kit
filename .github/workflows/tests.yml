@@ -16,13 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # uv pinned to the Mac's version (CH0108 step 4), so CI and the Mac match.
-      # If this old release fails the checksum check, the decided fallback is
-      # version: latest-known.
+      # One uv (CH0121, sdlc-kit #26): the Mac's Homebrew uv, held there by
+      # `brew pin uv`. Move both together: brew unpin uv && brew upgrade uv &&
+      # brew pin uv, then this line. If the release fails the checksum check,
+      # the decided fallback is version: latest-known.
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.5.6"
+          version: "0.13.13"
           require-checksums: true
 
       - name: Set up Python (.python-version)

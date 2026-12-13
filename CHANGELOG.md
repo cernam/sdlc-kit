@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3
+
+CH0121-TOOL-2612131614: two crashes fixed (#20, #16) and one uv (#26); the first release under the tiered proof (unit tests reproducing each crash, a mutation run per fix, one review before the first commit, Smart CRM's suites after the pin).
+
+- promote runs without a backlog file (#20, widened): with no file and no `[backlog] tool`, step 10 skips the Shipped-row check, step 12 cannot tell and asks whether to deploy, and step 16b skips the header, Shipped-row and Inbox parts but still commits a migration-state change and prints the promote's follow-ups as not filed. With the tool set and the file missing, each stops naming the file.
+- health_check warns `netlify CLI not installed` instead of crashing when the command is missing (#16).
+- CI runs the Mac's uv, Homebrew's (#26).
+
 ## 0.2.2
 
 CH0120-TOOL-2612121311: CH0116's review findings (#35 to #37). Proven on Smart CRM, which moves its pin from 0.2.1 with every command's output unchanged but the section 13 pin flag.

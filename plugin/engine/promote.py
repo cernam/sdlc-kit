@@ -194,9 +194,28 @@ def version_in(text):
     return m.group(1) if m else None
 
 
+def backlog_text(n=None):
+    """CH0121-TOOL-2612131614 (sdlc-kit #20, D2): the backlog file's text, or
+    None when the project has no backlog: no file and no [backlog] tool set, as
+    after the move to GitHub Issues. A backlog that is configured (the tool set)
+    but whose file is missing is an accident, so step n stops naming it rather
+    than skipping it quietly."""
+    if BACKLOG and os.path.isfile(os.path.join(ROOT, BACKLOG)):
+        return read(BACKLOG)
+    if BACKLOG_TOOL:
+        stop(f"{BACKLOG} is missing but sdlc.toml sets [backlog] tool {BACKLOG_TOOL}; "
+             "restore the file, or remove the [backlog] settings once the backlog "
+             "has moved.", n)
+    return None
+
+
 def production_hash():
-    """The commit docs/BACKLOG.md says production was deployed from."""
-    m = re.search(r"production at `([0-9a-f]{7,})`", read(BACKLOG)[:400])
+    """The commit the backlog file says production was deployed from; None
+    when it names none or the project has no backlog (backlog_text). Its
+    callers check backlog_text with their step first, so a configured file
+    that is missing has already stopped there."""
+    text = backlog_text()
+    m = re.search(r"production at `([0-9a-f]{7,})`", text[:400]) if text is not None else None
     return m.group(1) if m else None
 
 
@@ -547,7 +566,10 @@ def step10(reviewed=()):
     if not msg or "\n" in msg or len(msg) < 12:
         stop("the message must be one non-empty line.", 10)
     m = TICKET.match(msg)
-    if m and f"| {m.group(1)} |" not in read(BACKLOG):
+    text = backlog_text(10) if m else None
+    if m and text is None:
+        print(f"  No {BACKLOG}; Shipped-row check skipped.")
+    elif m and f"| {m.group(1)} |" not in text:
         stop(f"message names ticket {m.group(1)} but {BACKLOG} has no "
              f"Shipped row for it (step 9). Add the row and include "
              f"{BACKLOG} in the files.", 10)
@@ -617,7 +639,10 @@ def health(n):
 def deploy_decision():
     """PR4. ("deploy" | "skip", reason), or (None, reason) when the repo cannot
     tell: the backlog header names no production commit, or one git does not
-    have. An unreadable range must not read as "no src/ change"."""
+    have, or the project has no backlog file (CH0121, D2). An unreadable range
+    must not read as "no src/ change"."""
+    if backlog_text(12) is None:
+        return None, f"no {BACKLOG} names the production commit"
     prod = production_hash()
     if not prod:
         return None, f"line 4 of {BACKLOG} names no production commit"
@@ -684,6 +709,7 @@ def read_pending():
 def write_pending(items):
     p = os.path.join(ROOT, PENDING)
     if items:
+        os.makedirs(os.path.dirname(p), exist_ok=True)   # CH0121: no docs/ without a backlog
         with open(p, "w", encoding="utf-8") as f:
             json.dump(items, f, indent=2)
             f.write("\n")
@@ -839,6 +865,80 @@ def file_followups(text, ids):
     return text, added
 
 
+def promoted_tickets():
+    """CH0121 (D2): the ticket IDs leading this promote's commit subjects
+    (origin/main..main); None when origin/main is missing, so the repo cannot
+    tell which commits this promote carries."""
+    if not git("rev-parse", "--verify", "-q", "origin/main"):
+        return None
+    subjects = git("log", "--format=%s", "origin/main..main").splitlines()
+    return {m.group(1) for m in map(TICKET.match, subjects) if m}
+
+
+def print_unfiled_followups():
+    """CH0121 (D2): with no backlog file there is no Inbox, so the follow-ups
+    of a ticket this promote carries are printed, never dropped silently. An
+    older handoff's are not repeated."""
+    try:
+        with open(os.path.join(ROOT, HANDOFF_USED), encoding="utf-8") as f:
+            h = json.load(f)
+        ticket, followups = h["ticket"], h.get("followups") or []
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return
+    if not followups:
+        return
+    tickets = promoted_tickets()
+    if tickets is None:      # cannot tell: print them rather than drop them
+        print(f"  No {BACKLOG}; these follow-ups of {ticket} were NOT filed "
+              "(no origin/main, so they may be from an earlier promote):")
+    elif ticket in tickets:
+        print(f"  No {BACKLOG}; these follow-ups of {ticket} were NOT filed:")
+    else:
+        return
+    for fu in followups:
+        line = (" ".join(str(fu.get(k, "")) for k in ("type", "area", "item"))
+                if isinstance(fu, dict) else str(fu))
+        print(f"    {' '.join(line.split())}")
+
+
+def migration_parts(pending, old_pending):
+    """PR4: the commit message's migration clauses."""
+    parts = []
+    later = [p["file"].split("/")[-1] for p in pending if p not in old_pending]
+    ran = [p["file"].split("/")[-1] for p in old_pending if p not in pending]
+    if later:
+        parts.append("migration written, runs later: " + ", ".join(later))
+    if ran:
+        parts.append("migration confirmed run: " + ", ".join(ran))
+    return parts
+
+
+def step16b_no_backlog(pending):
+    """CH0121 (sdlc-kit #20, D2): 16b for a project with no backlog file. The
+    header, Shipped-row and Inbox parts have nothing to write; migration state
+    is still recorded, in one commit, when it changed."""
+    old_pending = read_pending()
+    pending = old_pending if pending is None else pending
+    print(f"  No {BACKLOG}: header, Shipped-row hash and Inbox skipped.")
+    print_unfiled_followups()
+    if pending == old_pending:
+        return done("16b", f"no {BACKLOG} and no migration changed state")
+    if branch() != "main":
+        stop("expected to be on main after the merge; check out main and run again.", "16b")
+    if dirty_tracked():
+        stop("the tree is not clean on main; commit or restore it first.", "16b")
+    pause("16b", "")
+    write_pending(pending)
+    if not git("status", "--porcelain", "--", PENDING):
+        return done("16b", "nothing to record")
+    msg = "; ".join(["Record migration state", *migration_parts(pending, old_pending)])
+    rc, _ = run(["git", "add", "--", PENDING])
+    rc2, _ = run(["git", "commit", "-m", msg])
+    if rc or rc2:
+        stop("the bookkeeping commit failed.", "16b")
+    return []
+
+
 def step16b(deployed, pending=None):
     """PR3. The BK1 push guard refuses a push while the backlog header names
     an older production commit than the last src/ commit on main, so the
@@ -851,7 +951,9 @@ def step16b(deployed, pending=None):
     PR4: the same commit carries docs/.migrations-pending.json when step 14
     changed it (a migration recorded to run later, or one confirmed run)."""
     head("16b", "Bookkeeping on main: backlog header and Shipped-row hash, before the push")
-    before = read(BACKLOG)
+    before = backlog_text("16b")
+    if before is None:
+        return step16b_no_backlog(pending)
     ids = PENDING_ROW.findall(before)
     old_pending = read_pending()
     pending = old_pending if pending is None else pending
@@ -899,12 +1001,7 @@ def step16b(deployed, pending=None):
              else f"main at {shipped}, nothing deployed")
     parts = [f"Record {what} as shipped: {where}" if diff
              else "Record migration state"]
-    later = [p["file"].split("/")[-1] for p in pending if p not in old_pending]
-    ran = [p["file"].split("/")[-1] for p in old_pending if p not in pending]
-    if later:
-        parts.append("migration written, runs later: " + ", ".join(later))
-    if ran:
-        parts.append("migration confirmed run: " + ", ".join(ran))
+    parts += migration_parts(pending, old_pending)
     if added:
         parts.append("inbox: " + ", ".join(added))
     msg = "; ".join(parts)

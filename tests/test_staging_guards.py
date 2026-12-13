@@ -80,8 +80,8 @@ class HealthCheck(unittest.TestCase):
             cfg = root / "sdlc.toml"
             cfg.write_text(cfg.read_text().replace("[deploy]\n", '[deploy]\nproduction_url = "http://127.0.0.1:9"\n', 1)
                            + '\n[build.cdn_pins]\n"react@" = "18.3.1"\n')
-            # A stand-in netlify CLI that fails: the original crashes when the
-            # command is missing altogether (a kit issue, not changed in P1).
+            # A stand-in netlify CLI that fails (installed, not logged in); a
+            # missing command is the next test (CH0121, sdlc-kit #16).
             import os
             fake = Path(t) / "bin"
             fake.mkdir()
@@ -97,6 +97,28 @@ class HealthCheck(unittest.TestCase):
             self.assertIn("app/version.js holds no Supabase URL", out)
             self.assertIn("PRODUCTION (http://127.0.0.1:9)", out)
             self.assertIn("build.py not found", out)            # the project's build.py, not the kit's
+
+
+    def test_a_missing_netlify_command_warns_instead_of_crashing(self):
+        # CH0121 (sdlc-kit #16, D3): only git on PATH, so `netlify` is not
+        # installed at all. On da2b265 this raised FileNotFoundError (R5).
+        import os
+        import shutil
+        with tempfile.TemporaryDirectory() as t:
+            root = make_project(t)
+            cfg = root / "sdlc.toml"
+            cfg.write_text(cfg.read_text().replace("[deploy]\n", '[deploy]\nproduction_url = "http://127.0.0.1:9"\n', 1)
+                           + '\n[build.cdn_pins]\n"react@" = "18.3.1"\n')
+            only = Path(t) / "only-git"
+            only.mkdir()
+            (only / "git").symlink_to(shutil.which("git"))
+            env = dict(os.environ, PATH=str(only))
+            r = subprocess.run([sys.executable, str(ADAPTER / "health_check.py")], cwd=root,
+                               capture_output=True, text=True, timeout=60, env=env)
+            self.assertNotIn("Traceback", r.stderr, r.stderr)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("netlify CLI not installed - skipped deploy history", r.stdout)
+            self.assertNotIn("not available or not logged in", r.stdout)
 
 
 if __name__ == "__main__":

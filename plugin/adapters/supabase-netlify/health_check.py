@@ -16,6 +16,7 @@ answer "are dev and production good?"
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import json
@@ -181,7 +182,11 @@ def check_production():
     except Exception as e:
         bad(f"could not reach {PROD_URL}: {e}")
 
-    # Last Netlify deploy time
+    # Last Netlify deploy time. CH0121 (sdlc-kit #16): a missing command is a
+    # warning, not a FileNotFoundError that ends the health check.
+    if not shutil.which("netlify"):
+        warn("netlify CLI not installed - skipped deploy history")
+        return
     result = run(["netlify", "api", "listSiteDeploys", "--data", json.dumps({"site_id": SITE_ID})])
     if result.returncode == 0:
         try:
