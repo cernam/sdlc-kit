@@ -18,12 +18,15 @@ jobs:
 
       # One uv (CH0121, sdlc-kit #26): the Mac's Homebrew uv, held there by
       # `brew pin uv`. Move both together: brew unpin uv && brew upgrade uv &&
-      # brew pin uv, then this line. If the release fails the checksum check,
-      # the decided fallback is version: latest-known.
+      # brew pin uv, then version and checksum here. This setup-uv release has
+      # no bundled checksum for 0.13.13, so checksum is the sha256 uv's release
+      # publishes in uv-x86_64-unknown-linux-gnu.tar.gz.sha256 (not
+      # latest-known, which would run another uv than the Mac's).
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
           require-checksums: true
 
       - name: Set up Python (.python-version)
