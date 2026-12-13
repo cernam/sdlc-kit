@@ -113,6 +113,32 @@ class ShipCheckpoints(unittest.TestCase):
         far = GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "DEPLOY_CHECKLIST.md:9 ")
         self.refused(far, "found at line 3, more than 2 lines from 9: cite line 3")
 
+    def test_a_quote_three_lines_away_is_refused(self):
+        # CH0120 review: the window's edge, distance 3 (quote at line 3, cited at 6)
+        self.refused(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "DEPLOY_CHECKLIST.md:6 "),
+                     "found at line 3, more than 2 lines from 6: cite line 3")
+
+    def test_a_quote_three_lines_below_its_reference_is_not_read(self):
+        far_below = GOOD.replace('        "The step 5 words"\n', '        note one\n        note two\n        "The step 5 words"\n')
+        self.refused(far_below, "cites DEPLOY_CHECKLIST.md:3 with no quoted sentence on the lines below it")
+
+    def test_a_phrase_that_repeats_is_found_at_the_line_cited(self):
+        # CH0120 review finding 1: overlapping occurrences must all count as starts
+        (self.root / "docs").mkdir(exist_ok=True)
+        (self.root / "docs" / "rep.md").write_text("a\nb\nc\nd\nthe same phrase\ne\nthe same phrase\nf\n")
+        block = GOOD.replace('DEPLOY_CHECKLIST.md:3   test - none\n        "The step 5 words"',
+                             'docs/rep.md:3   test - none\n        "the same phrase"')   # line 5 is in reach, 7 is not
+        code, out = self.ship(block)
+        self.assertIn(PASSED_THE_PLAN, out)
+
+    def test_a_quote_wrapped_over_four_file_lines_is_found(self):
+        (self.root / "docs").mkdir(exist_ok=True)
+        (self.root / "docs" / "wrap.md").write_text("one\ntwo\nthree\nfour\nfive\n")
+        block = GOOD.replace('DEPLOY_CHECKLIST.md:3   test - none\n        "The step 5 words"',
+                             'docs/wrap.md:1   test - none\n        "one two three four"')
+        code, out = self.ship(block)
+        self.assertIn(PASSED_THE_PLAN, out)
+
     def test_a_quote_within_two_lines_passes(self):
         code, out = self.ship(GOOD.replace("DEPLOY_CHECKLIST.md:3 ", "DEPLOY_CHECKLIST.md:1 "))   # quote at 3
         self.assertIn(PASSED_THE_PLAN, out)

@@ -281,11 +281,24 @@ def _even(s):
 
 
 def _quote_starts(flines, q):
-    """The lines (1-based) where the evened quote q starts: it is in that line
-    and the two after it (a quote may wrap), and not in the run that begins one
-    line later."""
-    run = lambda k: _even(" ".join(flines[k - 1:k + 2]))
-    return [k for k in range(1, len(flines) + 1) if q in run(k) and (k == len(flines) or q not in run(k + 1))]
+    """Every line (1-based) where an occurrence of the evened quote q starts.
+    The file's lines are evened and joined with single spaces, so a quote may
+    wrap across any number of lines; each occurrence is found, overlapping ones
+    included, and mapped back to the line its first character is on."""
+    parts, offsets, pos = [], [], 0
+    for i, line in enumerate(flines, 1):
+        e = _even(line)
+        if not e:
+            continue
+        offsets.append((pos, i))
+        parts.append(e)
+        pos += len(e) + 1
+    text, found, k = " ".join(parts), set(), -1
+    while True:
+        k = text.find(q, k + 1)
+        if k == -1 or not q:
+            return sorted(found)
+        found.add(max(i for p, i in offsets if p <= k))
 
 
 def check_checkpoints(text, plan):

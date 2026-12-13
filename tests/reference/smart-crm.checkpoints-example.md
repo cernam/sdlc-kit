@@ -9,4 +9,4 @@
                                  "non-text contrast of UI components: 3:1 min"
                                  screenshot: the ui-states folder
       docs/DESIGN-SYSTEM.md:119  identity values - untouched, radius on scale
-                                 "no raw hex, no raw font-size, no raw radius anywhere"
+                                 "no raw hex, no raw font-size, no raw radius anywhere outside the `:root` block"
