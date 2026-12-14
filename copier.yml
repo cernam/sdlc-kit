@@ -1,8 +1,8 @@
 # Copier template for the files each project keeps (CH0108 D1, D17).
 # New project:  uvx copier copy --vcs-ref vX.Y.Z <kit> <project folder>
 # Upgrade:      cd <project> && uvx copier update --vcs-ref vX.Y.Z
-# The template defines no tasks, so --trust is never needed. In 0.1 the only
-# adapter is supabase-netlify (Next.js + Vercel waits for ProjectB, Q1).
+# The template defines no tasks, so --trust is never needed. The only adapter
+# so far is supabase-netlify.
 _subdirectory: template
 _min_copier_version: "9.0.0"
 _answers_file: .copier-answers.yml
@@ -22,8 +22,8 @@ adapter:
   default: supabase-netlify
 owner:
   type: str
-  help: Who approves plans and runs the promote
-  default: the owner
+  help: Who approves plans and runs the promote, by name (no default; sdlc-kit #17)
+  validator: "{% if not owner.strip() %}owner is required: the name of who approves plans and runs the promote{% endif %}"
 maintainer:
   type: str
   help: The page comment's "Built and maintained by ..."
@@ -34,8 +34,8 @@ real_user:
   default: the real user
 version_file:
   type: str
-  help: The app source file that holds the release line
-  default: src/app.jsx
+  help: The app source file that holds the release line (no default; sdlc-kit #17)
+  validator: "{% if not version_file.strip() %}version_file is required: the app source file that holds the release line{% endif %}"
 kit_runner:
   type: str
   default: ".sdlc-kit/plugin/bin/sdlc"

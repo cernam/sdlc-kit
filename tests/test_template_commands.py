@@ -33,6 +33,8 @@ class TemplateCommands(unittest.TestCase):
         cls.out = Path(cls._t.name) / "new-app"
         cls.r = subprocess.run(["uvx", "copier", "copy", "--defaults", "--quiet", "--vcs-ref", "HEAD",
                                 "--data", "project_name=New App", "--data", "production_url=newapp.example",
+                                "--data", "version_file=src/app.jsx",   # required since CH0122 (#17)
+                                "--data", "owner=Pat Example",   # required since CH0122 (#17)
                                 str(KIT), str(cls.out)], capture_output=True, text=True, timeout=300)
         cls.known = set(dispatch.commands(dispatch.ENGINE)) | set(dispatch.commands(dispatch.ADAPTERS / "supabase-netlify"))
 

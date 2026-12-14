@@ -318,7 +318,7 @@ HANDOFF = ".claude/handoff.json"
 HANDOFF_USED = ".claude/handoff.last.json"
 # CH0003: findings step 10 never passes on a handoff file's word: Claude Code's
 # permissions (pre_promote.py section 13). It prints their lines and asks
-# The owner to confirm he reviewed them. promote.py decides this by section
+# the owner to confirm they reviewed them. promote.py decides this by section
 # number; tools/test_promote.py keeps it equal to the template's REVIEW.
 REVIEW = ("13",)
 # CH0005: a late read receipt joins the same question when the receipt holds

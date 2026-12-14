@@ -1,6 +1,6 @@
 ---
 name: apply-script
-description: Write a verify-then-write Python apply script for a change to this project. Use whenever a change to a gate file, a governing document or the database is being prepared for the owner to run himself. Do not use it for an ordinary edit under src/ or tests/.
+description: Write a verify-then-write Python apply script for a change to this project. Use whenever a change to a gate file, a governing document or the database is being prepared for the owner to run themselves. Do not use it for an ordinary edit under src/ or tests/.
 ---
 
 # Writing an apply script
@@ -62,7 +62,7 @@ not through a script, after quoting the lines to be changed.
     causes a finding that means something is broken (a receipt FAIL, say),
     `finish()` refuses and reverts. A permission change (section 13) is
     applied and handed off, and `finish()` prints that step 10 will show it and
-    ask the owner to confirm he reviewed it; the approval goes into the commit
+    ask the owner to confirm they reviewed it; the approval goes into the commit
     body (PR5b, CH0003). What the change leaves undone goes in
     `finish(..., followups=[{"type", "area", "item"}])`; `promote.py` step 17
     files each in the backlog's Inbox with a fresh ID (CH0006).

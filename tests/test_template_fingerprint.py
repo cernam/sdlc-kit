@@ -24,6 +24,8 @@ class TemplateFingerprint(unittest.TestCase):
             out = Path(t) / "new-app"
             r = subprocess.run(["uvx", "copier", "copy", "--defaults", "--quiet", "--vcs-ref", "HEAD",
                                 "--data", "project_name=New App", "--data", "production_url=newapp.example",
+                                "--data", "version_file=src/app.jsx",   # required since CH0122 (#17)
+                                "--data", "owner=Pat Example",   # required since CH0122 (#17)
                                 str(KIT), str(out)], capture_output=True, text=True, timeout=300)
             self.assertEqual(r.returncode, 0, r.stderr[-2000:])
             self.assertNotIn("src_fingerprint import", (out / "build.py").read_text())

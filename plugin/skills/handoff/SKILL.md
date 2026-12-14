@@ -119,7 +119,7 @@ you did, and whether the final receipt was ON-TIME or LATE. If nothing under
 one line each, in this form:
 `CORRECTION: <what went wrong, naming the file or step> | <what you did> | <why it matters, in the owner's terms> | LESSON: <none | existing: the lesson | proposed: "the line">`
 If there were none, write "Corrections: none". A proposed lesson waits for
-The owner's yes; never add one yourself.
+the owner's yes; never add one yourself.
 
 Every `tools/restore_backup` run is a correction. Paste the CORRECTION line
 it printed and fill in its last two fields. `pre_promote.py` section 12 lists

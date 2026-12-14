@@ -635,7 +635,7 @@ def check_permissions():
     tests/RUBRICS.md Part 2. Flag a change to .claude/settings.json, and to
     the code of any allow-listed tool in WRITE_CAPABLE, against origin/main
     (main when there is none). Section 13 is never one a handoff file may
-    expect: promote.py step 10 prints its lines, asks the owner to confirm he
+    expect: promote.py step 10 prints its lines, asks the owner to confirm they
     reviewed them, and records the approval in the commit body (CH0003)."""
     section("13. Claude Code permissions")
     base = "origin/main" if git("rev-parse", "--verify", "-q", "origin/main") else "main"

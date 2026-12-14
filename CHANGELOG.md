@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4
+
+CH0122: the kit's content is ready to publish. Proven on Smart CRM, whose suites are unchanged.
+
+- The template's SDLC.md names no project's growth plan, and copier.yml offers no project's defaults: `version_file` and `owner` are required answers (#17).
+- The engine, skills and adapter address the owner by role, not by name.
+- tests/test_content.py keeps key-shaped strings out of every file, and one project's or person's names out of the kit (held as hashes).
+- The Smart CRM reference config and goldens carry example values for the project's own domain, Netlify site id and Supabase refs.
+- MIT licence; docs/setup/github_setup.sh, the one-time setup of the private repo, leaves the kit.
+
 ## 0.2.3
 
 CH0121-TOOL-2612131614: two crashes fixed (#20, #16) and one uv (#26); the first release under the tiered proof (unit tests reproducing each crash, a mutation run per fix, one review before the first commit, Smart CRM's suites after the pin).

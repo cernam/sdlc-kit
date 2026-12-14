@@ -1,6 +1,9 @@
 # Smart CRM's sdlc.toml (CH0108 step 8). Every value the P0 inventory quoted
 # from Smart CRM's files has a key here, added in the same edit that took it
 # out of the engine. P2 copies this file into ~/Workspace/smart-crm.
+# CH0122: the project's own data (its domain, Netlify site id and Supabase refs)
+# are example values here, so the public kit carries none of it; Smart CRM's own
+# sdlc.toml keeps the real ones.
 
 [project]
 name = "Smart CRM"
@@ -113,7 +116,7 @@ items = [
 ]
 
 [netlify]
-site_id = "00000000-0000-0000-0000-000000000000"   # the smart-crm-example Netlify site
+site_id = "00000000-0000-0000-0000-000000000000"   # the Netlify site (example value, CH0122)
 
 # Supabase project refs: public by design (the publishable key and URL ship in the
 # page; RLS is the boundary). Here so the deployed page can be checked.

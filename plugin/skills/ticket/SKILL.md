@@ -49,5 +49,5 @@ Write `docs/plans/ticket-<id>-plan.md` with the full ticket at the top, then:
 ## 4. Stop
 
 Show the owner the ticket and the path of the plan, and wait for approval. Do not
-add the ticket to `docs/BACKLOG.md` until he approves it, and do not record
+add the ticket to `docs/BACKLOG.md` until the owner approves it, and do not record
 anything in Open Brain.

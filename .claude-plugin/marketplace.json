@@ -1,6 +1,6 @@
 {
   "name": "cernam-sdlc",
-  "description": "the owner's SDLC kit for Claude Code projects",
+  "description": "An SDLC kit for Claude Code projects",
   "owner": {
     "name": "Manuel Cerna"
   },

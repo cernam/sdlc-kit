@@ -7,7 +7,8 @@ changes. Two kinds live here.
 checked on every test run by `tests/test_goldens.py`. Change one on purpose
 with `uv run python -m tests.update_goldens` and put its diff in the handoff.
 
-**Smart CRM goldens** (`smart-crm.*`): Smart CRM's own `pre_promote.py` and the
+**Smart CRM goldens** (`smart-crm.*`; since CH0122 the draft URL in each carries an
+example deploy id and site name in place of Smart CRM's own): Smart CRM's own `pre_promote.py` and the
 kit's, with `tests/reference/smart-crm.sdlc.toml`, printed the same lines,
 word for word, at P1 step 14. Not run in CI (no app there); they are P2's
 proof: after Smart CRM switches to the kit, its state report must match them
